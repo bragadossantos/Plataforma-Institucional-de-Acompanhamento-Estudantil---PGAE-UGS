@@ -172,3 +172,68 @@ export const inquietacaoVisivelSchema = z.object({
     .optional()
     .transform((v) => v === "1"),
 });
+
+// ---------------------------------------------------------------------
+// Inquéritos
+// ---------------------------------------------------------------------
+const faculdadeOpcional = z
+  .string()
+  .optional()
+  .transform((v) => (v === undefined || v === "" ? null : Number(v)))
+  .pipe(z.number().int().positive().nullable());
+
+const descOpcional = (max: number) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").replace(/<[^>]*>/g, "").trim())
+    .pipe(z.string().max(max, `Máximo ${max} caracteres.`))
+    .transform((v) => (v === "" ? null : v));
+
+export const inqueritoSchema = z.object({
+  titulo: texto(150),
+  descricao: descOpcional(1000),
+  publico: z.enum(["ESTUDANTES", "DELEGADOS"], "Selecione o público."),
+  ambito: z.enum(["GERAL", "FACULDADE"], "Selecione o âmbito.").default("GERAL"),
+  faculdadeId: faculdadeOpcional,
+});
+
+export const perguntaSchema = z.object({
+  inqueritoId: idPositivo,
+  tipo: z.enum(["UNICA", "MULTIPLA", "TEXTO"], "Selecione o tipo de pergunta."),
+  texto: texto(600),
+  opcoes: z
+    .string()
+    .optional()
+    .transform((v) =>
+      (v ?? "")
+        .split(/\r?\n/)
+        .map((l) => l.replace(/<[^>]*>/g, "").trim())
+        .filter(Boolean)
+        .map((l) => l.slice(0, 300))
+        .slice(0, 20),
+    ),
+  maxOpcoes: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined || v === "" ? null : Number(v)))
+    .pipe(z.number().int().min(1).max(20).nullable()),
+  permiteOutra: z.string().optional().transform((v) => v === "on"),
+  obrigatoria: z.string().optional().transform((v) => v === "on"),
+});
+
+export const tipoPerguntaSchema = z.object({
+  id: idPositivo,
+  tipo: z.enum(["UNICA", "MULTIPLA"], "Tipo inválido."),
+  maxOpcoes: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined || v === "" ? null : Number(v)))
+    .pipe(z.number().int().min(1).max(20).nullable()),
+});
+
+export const entradaInqueritoSchema = z.object({
+  referencia: z.string().trim().min(4, "Indique a referência do inquérito.").max(16, "Referência inválida."),
+  codigo: z.string().trim().min(4, "Indique o código da turma.").max(16, "Código inválido."),
+  numero: z.string().trim().min(3, "Indique o seu número de estudante.").max(40, "Número inválido."),
+});

@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { hashPassword } from "../lib/password.ts";
 import { bateria } from "./seguranca.mjs";
+import { fluxoInqueritos } from "./inqueritos.mjs";
 import { criarUtilizador } from "../lib/utilizadores-core.ts";
 import { associarDocente, criarCurso, criarDocente, criarFaculdade, criarTurma } from "../lib/estrutura-core.ts";
 
@@ -408,6 +409,7 @@ try {
   const anon = await browser.newContext();
   check("sem sessão a exportação devolve 401", (await anon.request.get(`${base}/api/export/pdf?ciclo=${cid}`)).status() === 401);
   await bateria({ base, browser, gae, dp, sql, turmaA: t.id, tdB, codigo: CODIGO, check });
+  await fluxoInqueritos({ base, browser, gae, sql, codigo: CODIGO, turmaA: t.id, check });
 
   check("nenhuma violação da CSP em todas as páginas visitadas", violacoes.length === 0, violacoes[0] ?? "");
 } catch (e) {

@@ -16,25 +16,26 @@ export type VoteTokenPayload = {
   exp: number;
 };
 
-function chave(secret: string): string {
-  return `${secret}:voto`;
+function chave(secret: string, escopo: string): string {
+  return `${secret}:${escopo}`;
 }
 
-function mac(body: string, secret: string): Buffer {
-  return createHmac("sha256", chave(secret)).update(body).digest();
+function mac(body: string, secret: string, escopo: string): Buffer {
+  return createHmac("sha256", chave(secret, escopo)).update(body).digest();
 }
 
-export function signVoteToken(p: VoteTokenPayload, secret: string): string {
+/** `escopo` separa as chaves: um testemunho de votação nunca serve como testemunho de inquérito. */
+export function signVoteToken(p: VoteTokenPayload, secret: string, escopo = "voto"): string {
   const body = Buffer.from(JSON.stringify(p), "utf8").toString("base64url");
-  return `${body}.${mac(body, secret).toString("base64url")}`;
+  return `${body}.${mac(body, secret, escopo).toString("base64url")}`;
 }
 
-export function verifyVoteToken(token: string, secret: string, now = Date.now()): VoteTokenPayload | null {
+export function verifyVoteToken(token: string, secret: string, now = Date.now(), escopo = "voto"): VoteTokenPayload | null {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [body, sig] = parts;
   const dado = Buffer.from(sig, "base64url");
-  const esperado = mac(body, secret);
+  const esperado = mac(body, secret, escopo);
   if (dado.length !== esperado.length || !timingSafeEqual(dado, esperado)) return null;
   try {
     const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Partial<VoteTokenPayload>;
