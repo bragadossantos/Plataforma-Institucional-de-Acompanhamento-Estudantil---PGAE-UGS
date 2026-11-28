@@ -40,6 +40,7 @@ export function navFor(role: Role): NavItem[] {
         { label: "Estrutura", href: "/gae/estrutura", ready: true },
         { label: "Utilizadores", href: "/gae/utilizadores", ready: true },
         { label: "Votações", href: "/gae/ciclos", ready: true },
+        { label: "Inquéritos", href: "/gae/inqueritos", ready: true },
         { label: "Auditorias", href: "/gae/auditorias", ready: true },
         { label: "Relatórios", href: "/gae/relatorios", ready: true },
         { label: "Desafios", href: "/insights", ready: true },
@@ -48,6 +49,7 @@ export function navFor(role: Role): NavItem[] {
       return [
         { label: "Painel", href: "/gae", ready: true },
         { label: "Votações", href: "/gae/ciclos", ready: true },
+        { label: "Inquéritos", href: "/gae/inqueritos", ready: true },
         { label: "Auditorias", href: "/gae/auditorias", ready: true },
         { label: "Relatórios", href: "/gae/relatorios", ready: true },
         { label: "Desafios", href: "/insights", ready: true },
@@ -58,6 +60,7 @@ export function navFor(role: Role): NavItem[] {
       return [
         { label: "Painel da turma", href: "/delegado", ready: true },
         { label: "Auditoria de sala", href: "/delegado/auditoria", ready: true },
+        { label: "Inquéritos", href: "/delegado/inqueritos", ready: true },
       ];
   }
 }
