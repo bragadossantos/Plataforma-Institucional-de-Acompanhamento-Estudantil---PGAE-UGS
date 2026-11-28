@@ -4,6 +4,16 @@ Segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 `v1.0.0-rc.1` foi a primeira versão na `main`; a atual é a `v1.0.0-rc.2`. É um *release candidate*: o código está completo e testado, mas o deploy (Neon e Vercel), os telemóveis reais e o Wi-Fi do campus ainda não foram verificados (ver [VALIDACAO-SEGURANCA.md](docs/VALIDACAO-SEGURANCA.md)). Passa a `v1.0.0` depois dessa verificação.
 
+## [v1.1.0-rc.1] — 2026-11-28
+
+### Votações, inquéritos e dados reais
+- **Votações** com descrição visível ao estudante, referência própria (`VOT-XXXX`) e âmbito geral ou por faculdade; o estudante indica o código da turma e, havendo várias votações abertas, a referência. (Os "ciclos" passam a chamar-se "Votações" na interface; "Auditorias" mantém-se.)
+- **Inquéritos** criados no GAE à mão ou **importados de PDF** (texto selecionável), com revisão antes de abrir; para estudantes (referência + código da turma + n.º, anónimo) ou delegados (na sua área); âmbito geral ou por faculdade.
+- **Resultados** com filtros, **relatórios semanais e mensais** e exportação CSV; textos livres de estudantes só com 5 ou mais respostas.
+- **Base de dados do GAE** (`/gae/base-dados`): faculdades, cursos, turmas, estudantes estimados e delegados; resumo no painel.
+- Migrações 002 e 003 (idempotentes); importador das respostas em papel do "Inquérito aos Delegados" (os dados reais ficam fora do repositório).
+- `npm test` 151 · `npm run e2e` 94.
+
 ## [v1.0.0-rc.2] — 2026-11-26
 
 - Identidade visual da UGS: logótipo e emblema no login (logótipo em cima, descrição centrada), página inicial, menu lateral, votação, páginas de erro, ícones do browser e cabeçalho do PDF.
