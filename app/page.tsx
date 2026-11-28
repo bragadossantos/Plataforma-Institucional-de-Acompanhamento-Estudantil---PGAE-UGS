@@ -9,7 +9,7 @@ export default function Home() {
         <h1 className="mt-5 font-display text-3xl font-bold">PGAE</h1>
         <p className="mt-1 font-semibold">Plataforma Institucional de Acompanhamento Estudantil</p>
         <p className="mt-2 text-sm text-ink-muted">
-          Avaliação docente anónima, auditoria de sala de aula e acompanhamento académico, do Grupo de Acompanhamento
+          Avaliação docente anónima, auscultação de sala de aula e acompanhamento académico, do Grupo de Acompanhamento
           Estudantil (GAE).
         </p>
       </header>

@@ -81,6 +81,9 @@ export default async function ResultadosPage({ params, searchParams }: { params:
         <a href={`/api/export/inquerito?${qs}`} className="flex min-h-11 items-center rounded-control border border-border px-4 font-semibold">
           Exportar CSV
         </a>
+        <a href={`/api/export/inquerito-pdf?${qs}`} className="flex min-h-11 items-center rounded-control bg-accent px-4 font-semibold text-white">
+          Relatório (PDF)
+        </a>
       </form>
 
       <section className="mb-6 grid gap-3 sm:grid-cols-3">

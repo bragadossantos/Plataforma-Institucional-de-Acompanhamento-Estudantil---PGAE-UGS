@@ -5,7 +5,7 @@ import { getSql } from "@/lib/db";
 import { LIDERANCA_ROLES } from "@/lib/rbac";
 import { AuditoriaForm } from "./auditoria-form";
 
-export const metadata: Metadata = { title: "Auditoria de sala · PGAE" };
+export const metadata: Metadata = { title: "Auscultação de sala · PGAE" };
 
 const GRAV: Record<string, string> = {
   BAIXA: "bg-ok-bg text-ok",
@@ -41,7 +41,7 @@ export default async function AuditoriaPage() {
     : [];
 
   return (
-    <AppShell user={user} current="/delegado/auditoria" title="Auditoria de sala">
+    <AppShell user={user} current="/delegado/auditoria" title="Auscultação de sala">
       {turmaId === null ? (
         <p className="text-ink-muted">A sua conta não tem turma associada. Contacte o GAE.</p>
       ) : (

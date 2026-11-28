@@ -137,7 +137,12 @@ export const auditoriaSchema = z.object({
     .optional()
     .transform((v) => (v === undefined || v === "" ? null : Number(v)))
     .pipe(z.number().int().positive().nullable()),
-  categoria: z.enum(["DIDATICA", "AVALIACAO", "ASSIDUIDADE", "INFRAESTRUTURA", "CONDUTA", "OUTRO"], "Selecione a categoria."),
+  categoria: z.enum(["DIDATICA", "AVALIACAO", "ASSIDUIDADE", "INFRAESTRUTURA", "TECNOLOGIA", "ADMINISTRATIVO", "CONDUTA", "OUTRO"], "Selecione a categoria."),
+  local: z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").replace(/<[^>]*>/g, "").trim().slice(0, 150))
+    .transform((v) => (v === "" ? null : v)),
   gravidade: z.enum(["BAIXA", "MEDIA", "ALTA", "CRITICA"], "Selecione a gravidade."),
   titulo: texto(140),
   descricao: z

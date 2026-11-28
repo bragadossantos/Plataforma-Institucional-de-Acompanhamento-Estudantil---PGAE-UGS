@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AcaoLinha } from "@/components/acao-linha";
 import { AppShell } from "@/components/app-shell";
+import { Campo, Selecao } from "@/components/campos";
 import { FormAcao } from "@/components/form-acao";
 import { requireAuth } from "@/lib/auth";
 import { getSql } from "@/lib/db";
 import { GAE_ROLES } from "@/lib/rbac";
 import { ESTADO_LABEL, transicoesPermitidas, type Estado } from "@/lib/triagem-core";
-import { alterarEstadoAction, definirFentAction, definirInquietacaoAction } from "./actions";
+import { alterarEstadoAction, definirFentAction, definirInquietacaoAction, gerarOcorrenciasModeloAction, registarOcorrenciaGaeAction, removerExemplosAction } from "./actions";
 
-export const metadata: Metadata = { title: "Auditorias · PGAE" };
+export const metadata: Metadata = { title: "Auscultações · PGAE" };
 
 const GRAV: Record<string, string> = {
   BAIXA: "bg-ok-bg text-ok",
@@ -33,7 +34,7 @@ export default async function AuditoriasPage({ searchParams }: { searchParams: P
   const aba: Aba = ABAS.some((a) => a.id === q) ? (q as Aba) : "abertas";
 
   return (
-    <AppShell user={user} current="/gae/auditorias" title="Ocorrências e triagem">
+    <AppShell user={user} current="/gae/auditorias" title="Auscultações e triagem">
       <nav aria-label="Secções" className="mb-6 flex gap-2 overflow-x-auto">
         {ABAS.map((a) => (
           <Link
@@ -48,8 +49,47 @@ export default async function AuditoriasPage({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
+      {aba !== "inquietacoes" && <Gestao />}
       {aba === "inquietacoes" ? <Inquietacoes /> : <Ocorrencias abertas={aba === "abertas"} />}
     </AppShell>
+  );
+}
+
+const CATS: [string, string][] = [
+  ["DIDATICA", "Didática"], ["AVALIACAO", "Avaliações"], ["ASSIDUIDADE", "Assiduidade"], ["INFRAESTRUTURA", "Infraestrutura"],
+  ["TECNOLOGIA", "Tecnologia (Wi-Fi, equipamentos)"], ["ADMINISTRATIVO", "Serviços administrativos"], ["CONDUTA", "Conduta"], ["OUTRO", "Outro"],
+];
+const ORIGEM_LABEL: Record<string, string> = { DELEGADO: "Delegado", GAE: "GAE", INQUERITO: "Inquérito dos estudantes" };
+
+async function Gestao() {
+  const sql = getSql();
+  const turmas = await sql`
+    SELECT t.id, c.codigo, t.ano_curricular, t.designacao, f.sigla FROM turmas t JOIN cursos c ON c.id = t.curso_id JOIN faculdades f ON f.id = c.faculdade_id
+    ORDER BY f.sigla, c.codigo, t.ano_curricular, t.designacao`;
+  const [{ n }] = await sql`SELECT COUNT(*)::int AS n FROM auditorias_sala WHERE exemplo`;
+  return (
+    <div className="mb-6 flex flex-col gap-3">
+      <details className="rounded-card border border-border bg-surface p-4">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">Registar ocorrência (GAE)</summary>
+        <FormAcao action={registarOcorrenciaGaeAction} submit="Registar ocorrência">
+          <Selecao label="Turma" name="turmaId" opcoes={turmas.map((t) => ({ valor: t.id, texto: `${t.sigla} · ${t.codigo}${t.ano_curricular}${t.designacao}` }))} />
+          <Selecao label="Origem" name="origem" opcoes={[{ valor: "GAE", texto: "GAE (auscultação direta)" }, { valor: "INQUERITO", texto: "Inquérito dos estudantes" }]} />
+          <Selecao label="Categoria" name="categoria" opcoes={CATS.map(([valor, texto]) => ({ valor, texto }))} />
+          <Selecao label="Gravidade" name="gravidade" opcoes={[{ valor: "BAIXA", texto: "Baixa" }, { valor: "MEDIA", texto: "Média" }, { valor: "ALTA", texto: "Alta" }, { valor: "CRITICA", texto: "Crítica" }]} />
+          <Campo label="Local (opcional)" name="local" required={false} />
+          <Campo label="Título" name="titulo" />
+          <Campo label="Descrição do facto" name="descricao" />
+        </FormAcao>
+      </details>
+      <details className="rounded-card border border-border bg-surface p-4">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">Ocorrências de exemplo ({n})</summary>
+        <p className="mb-3 text-sm text-ink-muted">Modelos para apresentação (marcados como «Exemplo»). Podem ser removidos todos de uma vez quando houver dados reais.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormAcao action={gerarOcorrenciasModeloAction} submit="Gerar ocorrências-modelo">{null}</FormAcao>
+          <FormAcao action={removerExemplosAction} submit="Remover todos os exemplos">{null}</FormAcao>
+        </div>
+      </details>
+    </div>
   );
 }
 
@@ -84,6 +124,8 @@ async function Ocorrencias({ abertas }: { abertas: boolean }) {
               {r.elegivel_fentfest && (
                 <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-white">No Banco de Desafios</span>
               )}
+              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">{ORIGEM_LABEL[r.origem] ?? r.origem}</span>
+              {r.exemplo && <span className="rounded-full border border-dashed border-ink-muted px-2.5 py-0.5 text-xs text-ink-muted">Exemplo</span>}
               <span className="font-mono text-xs font-medium">
                 {r.curso}
                 {r.ano_curricular}
@@ -91,7 +133,7 @@ async function Ocorrencias({ abertas }: { abertas: boolean }) {
               </span>
               <span className="text-xs text-ink-muted">
                 {r.categoria}
-                {r.disciplina ? ` · ${r.disciplina}` : ""} · {fmt(r.criado_em)} · {r.autor}
+                {r.disciplina ? ` · ${r.disciplina}` : ""}{r.local ? ` · ${r.local}` : ""} · {fmt(r.criado_em)} · {r.autor}
               </span>
             </div>
             <h2 className="mt-2 font-display text-lg font-bold">{r.titulo}</h2>

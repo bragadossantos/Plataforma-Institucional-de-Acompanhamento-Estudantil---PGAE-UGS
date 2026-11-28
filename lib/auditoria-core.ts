@@ -1,7 +1,9 @@
 // Auditoria de sala de aula (liderança de turma → GAE), sem dependências do Next.js.
 import type { Sql } from "postgres";
 
-export const CATEGORIAS_AUDITORIA = ["DIDATICA", "AVALIACAO", "ASSIDUIDADE", "INFRAESTRUTURA", "CONDUTA", "OUTRO"] as const;
+export const CATEGORIAS_AUDITORIA = ["DIDATICA", "AVALIACAO", "ASSIDUIDADE", "INFRAESTRUTURA", "TECNOLOGIA", "ADMINISTRATIVO", "CONDUTA", "OUTRO"] as const;
+export const ORIGENS = ["DELEGADO", "GAE", "INQUERITO"] as const;
+export type Origem = (typeof ORIGENS)[number];
 export const GRAVIDADES = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
 export type CategoriaAuditoria = (typeof CATEGORIAS_AUDITORIA)[number];
 export type Gravidade = (typeof GRAVIDADES)[number];
@@ -24,6 +26,9 @@ export async function registarAuditoria(
     gravidade: Gravidade;
     titulo: string;
     descricao: string;
+    origem?: Origem;
+    local?: string | null;
+    exemplo?: boolean;
   },
 ): Promise<ResultadoAuditoria> {
   if (d.turmaDocenteId !== null) {
@@ -31,8 +36,9 @@ export async function registarAuditoria(
     if (!td) return { ok: false, erro: "Docente fora da sua turma.", fora_do_escopo: true };
   }
   const [r] = await sql`
-    INSERT INTO auditorias_sala (turma_id, turma_docente_id, autor_id, categoria, gravidade, titulo, descricao_factual)
-    VALUES (${d.turmaId}, ${d.turmaDocenteId}, ${d.autorId}, ${d.categoria}, ${d.gravidade}, ${d.titulo}, ${d.descricao})
+    INSERT INTO auditorias_sala (turma_id, turma_docente_id, autor_id, categoria, gravidade, titulo, descricao_factual, origem, local, exemplo)
+    VALUES (${d.turmaId}, ${d.turmaDocenteId}, ${d.autorId}, ${d.categoria}, ${d.gravidade}, ${d.titulo}, ${d.descricao},
+            ${d.origem ?? "DELEGADO"}, ${d.local ?? null}, ${d.exemplo ?? false})
     RETURNING id`;
   return { ok: true, id: r.id };
 }

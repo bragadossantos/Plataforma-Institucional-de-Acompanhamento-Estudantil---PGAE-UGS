@@ -28,6 +28,7 @@ export async function registarAuditoriaAction(_: AcaoState, form: FormData): Pro
     gravidade: p.data.gravidade,
     titulo: p.data.titulo,
     descricao: p.data.descricao,
+    local: p.data.local ?? null,
   });
 
   if (!r.ok) {
