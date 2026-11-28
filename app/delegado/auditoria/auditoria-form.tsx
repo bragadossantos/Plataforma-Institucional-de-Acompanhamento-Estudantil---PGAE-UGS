@@ -11,7 +11,9 @@ const CATEGORIAS = [
   ["DIDATICA", "Didática"],
   ["AVALIACAO", "Avaliações"],
   ["ASSIDUIDADE", "Assiduidade"],
-  ["INFRAESTRUTURA", "Infraestrutura"],
+  ["INFRAESTRUTURA", "Infraestrutura (salas, água, energia)"],
+  ["TECNOLOGIA", "Tecnologia (Wi-Fi, computadores, projetores)"],
+  ["ADMINISTRATIVO", "Serviços administrativos"],
   ["CONDUTA", "Conduta"],
   ["OUTRO", "Outro"],
 ] as const;
@@ -87,6 +89,13 @@ export function AuditoriaForm({ docentes }: { docentes: { id: number; texto: str
           ))}
         </div>
       </fieldset>
+
+      <div>
+        <label htmlFor="local" className="text-sm font-semibold">
+          Local (opcional)
+        </label>
+        <input id="local" name="local" maxLength={150} autoComplete="off" placeholder="Ex.: Bloco B, sala 12" className={CAMPO} />
+      </div>
 
       <div>
         <label htmlFor="titulo" className="text-sm font-semibold">

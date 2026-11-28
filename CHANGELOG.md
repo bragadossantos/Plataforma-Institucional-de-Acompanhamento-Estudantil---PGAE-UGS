@@ -4,6 +4,15 @@ Segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 `v1.0.0-rc.1` foi a primeira versão na `main`; a atual é a `v1.0.0-rc.2`. É um *release candidate*: o código está completo e testado, mas o deploy (Neon e Vercel), os telemóveis reais e o Wi-Fi do campus ainda não foram verificados (ver [VALIDACAO-SEGURANCA.md](docs/VALIDACAO-SEGURANCA.md)). Passa a `v1.0.0` depois dessa verificação.
 
+## [v1.2.0-rc.1] — 2026-11-28
+
+### Auscultação, ocorrências e painel de Desafios
+- **"Auditoria" passa a "Auscultação"** em toda a interface (Auscultação de sala, Auscultações).
+- **Ocorrências**: novas categorias (Tecnologia, Serviços administrativos), campo *Local*, **origem** (delegado, GAE ou inquérito dos estudantes) e registo direto pelo GAE. **Ocorrências-modelo** em vários estados (novo, em análise, encaminhado, resolvido, arquivado), marcadas como *Exemplo* e removíveis de uma só vez.
+- **Desafios** (`/insights`): lista de desafios, **gráfico e quadro da análise SWOT**, painel de **sugestões de melhoria**, gráficos dos inquéritos (também dos futuros) e Banco de Desafios. O GAE gera modelos a partir do último inquérito aos delegados e das ocorrências, e pode acrescentar ou remover itens.
+- **Relatórios para apresentar**: *Relatório de situação* em PDF (ocorrências, desafios, SWOT, sugestões e resultados do inquérito) e PDF de cada inquérito.
+- Migração 004 (idempotente). `npm test` 156 · `npm run e2e` 99.
+
 ## [v1.1.0-rc.1] — 2026-11-28
 
 ### Votações, inquéritos e dados reais

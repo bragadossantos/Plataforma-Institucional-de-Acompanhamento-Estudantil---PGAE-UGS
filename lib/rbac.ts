@@ -42,7 +42,7 @@ export function navFor(role: Role): NavItem[] {
         { label: "Votações", href: "/gae/ciclos", ready: true },
         { label: "Inquéritos", href: "/gae/inqueritos", ready: true },
         { label: "Base de dados", href: "/gae/base-dados", ready: true },
-        { label: "Auditorias", href: "/gae/auditorias", ready: true },
+        { label: "Auscultações", href: "/gae/auditorias", ready: true },
         { label: "Relatórios", href: "/gae/relatorios", ready: true },
         { label: "Desafios", href: "/insights", ready: true },
       ];
@@ -52,7 +52,7 @@ export function navFor(role: Role): NavItem[] {
         { label: "Votações", href: "/gae/ciclos", ready: true },
         { label: "Inquéritos", href: "/gae/inqueritos", ready: true },
         { label: "Base de dados", href: "/gae/base-dados", ready: true },
-        { label: "Auditorias", href: "/gae/auditorias", ready: true },
+        { label: "Auscultações", href: "/gae/auditorias", ready: true },
         { label: "Relatórios", href: "/gae/relatorios", ready: true },
         { label: "Desafios", href: "/insights", ready: true },
       ];
@@ -61,7 +61,7 @@ export function navFor(role: Role): NavItem[] {
     default:
       return [
         { label: "Painel da turma", href: "/delegado", ready: true },
-        { label: "Auditoria de sala", href: "/delegado/auditoria", ready: true },
+        { label: "Auscultação de sala", href: "/delegado/auditoria", ready: true },
         { label: "Inquéritos", href: "/delegado/inqueritos", ready: true },
       ];
   }

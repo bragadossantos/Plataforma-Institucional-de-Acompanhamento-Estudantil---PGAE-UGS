@@ -376,6 +376,33 @@ try {
     check(`T6: observador em ${rota} recebe HTTP 403`, resp.status() === 403 && (await op.innerText("body")).includes("Acesso negado"), `HTTP ${resp.status()}`);
   }
 
+  // ------------------------------------------------------------------ Desafios, SWOT, ocorrências-modelo e relatórios
+  console.log("\nDesafios, SWOT e relatórios");
+  await gae.goto(`${base}/gae/auditorias`);
+  await gae.waitForSelector("summary:has-text('Ocorrências de exemplo')");
+  await gae.click("summary:has-text('Ocorrências de exemplo')");
+  await gae.click("button:has-text('Gerar ocorrências-modelo')");
+  await gae.waitForSelector("text=ocorrências-modelo criadas");
+  const [{ nmodelo: nModelo }] = await sql`SELECT COUNT(*)::int AS nmodelo FROM auditorias_sala WHERE exemplo`;
+  check("GAE gera ocorrências-modelo marcadas como exemplo", nModelo >= 10, String(nModelo));
+  await gae.goto(`${base}/insights`);
+  await gae.waitForSelector("button:has-text('Gerar modelos a partir dos dados')");
+  await gae.click("button:has-text('Gerar modelos a partir dos dados')");
+  await gae.waitForSelector("text=Reveja antes de apresentar");
+  const insg = (await gae.innerText("main")).toLowerCase();
+  check("/insights mostra desafios, SWOT e sugestões", ["desafios em curso", "análise swot", "forças", "fraquezas", "oportunidades", "ameaças", "sugestões de melhoria"].every((x) => insg.includes(x)));
+  const pdfSit = await gae.request.get(`${base}/api/export/situacao`);
+  const bufSit = await pdfSit.body();
+  check("relatório de situação em PDF", pdfSit.status() === 200 && bufSit.subarray(0, 5).toString() === "%PDF-");
+  const anonSit = await (await browser.newContext()).request.get(`${base}/api/export/situacao`);
+  check("relatório de situação exige sessão GAE", anonSit.status() === 401 || anonSit.status() === 403, String(anonSit.status()));
+  await gae.goto(`${base}/gae/auditorias`);
+  await gae.click("summary:has-text('Ocorrências de exemplo')");
+  await gae.click("button:has-text('Remover todos os exemplos')");
+  await gae.waitForSelector("text=ocorrências de exemplo removidas");
+  const [{ nrest: nRest }] = await sql`SELECT COUNT(*)::int AS nrest FROM auditorias_sala WHERE exemplo`;
+  check("GAE remove os exemplos", nRest === 0);
+
   // ------------------------------------------------------------------ Dashboard BI (T5)
   console.log("\nDashboard de BI");
   await gae.goto(`${base}/gae`);
