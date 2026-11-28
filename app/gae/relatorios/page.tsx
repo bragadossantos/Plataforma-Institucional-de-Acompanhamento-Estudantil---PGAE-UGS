@@ -62,6 +62,12 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
             >
               Exportar CSV
             </a>
+            <a
+              href="/api/export/situacao"
+              className="flex min-h-11 items-center rounded-control border border-brand px-4 font-semibold text-brand"
+            >
+              Relatório de situação (PDF)
+            </a>
           </div>
           <p className="mb-4 text-xs text-ink-muted">Cada exportação fica registada na trilha de auditoria.</p>
 
