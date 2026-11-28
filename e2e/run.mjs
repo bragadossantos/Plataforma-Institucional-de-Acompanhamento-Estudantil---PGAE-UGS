@@ -189,11 +189,11 @@ try {
   const dia = (d) => new Date(hoje.getTime() + d * 86400000).toISOString().slice(0, 10);
   await gae.fill("#inicio", dia(-1));
   await gae.fill("#fim", dia(7));
-  await gae.click("button:has-text('Criar ciclo')");
-  await gae.waitForSelector("text=Ciclo criado em rascunho");
+  await gae.click("button:has-text('Criar votação')");
+  await gae.waitForSelector("text=Votação criada em rascunho");
   await gae.click("button:has-text('Abrir votação')");
   await gae.waitForSelector("td span:text-is('Ativo')");
-  check("GAE cria e abre um ciclo de avaliação", true);
+  check("GAE cria e abre uma votação", true);
 
   // ------------------------------------------------------------------ Estudante (telemóvel 390x844)
   console.log("\nEstudante no telemóvel (390×844)");
@@ -207,7 +207,7 @@ try {
   await aluno.fill("#numero", "UGS20240001");
   await aluno.click("button:has-text('Continuar')");
   await aluno.waitForSelector("form [role=alert]");
-  check("código errado é recusado", (await aluno.textContent("form [role=alert]")).includes("Código inválido"));
+  check("código errado é recusado", (await aluno.textContent("form [role=alert]")).includes("inválidos"));
 
   await aluno.fill("#codigo", CODIGO.toLowerCase());
   await aluno.click("button:has-text('Continuar')");

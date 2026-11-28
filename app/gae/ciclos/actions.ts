@@ -32,7 +32,7 @@ export async function criarCicloAction(_: AcaoState, form: FormData): Promise<Ac
   if (!r.ok) return { erro: r.erro };
   await logAudit({ actorId: s.id, actorRole: s.role, acao: "CRIAR_CICLO", entidade: "ciclo", entidadeId: r.id });
   revalidatePath(PAGINA);
-  return { ok: "Ciclo criado em rascunho. Abra-o quando quiser iniciar a votação." };
+  return { ok: `Votação criada em rascunho. Referência: ${r.referencia}. Abra-a quando quiser iniciar.` };
 }
 
 async function sobreId(
@@ -60,11 +60,11 @@ async function sobreId(
 }
 
 export async function abrirCicloAction(_: AcaoState, form: FormData) {
-  return sobreId(form, "ABRIR_CICLO", "ciclo", (id) => abrirCiclo(getSql(), id), (r) => `Ciclo aberto. ${r.extra ?? ""}`);
+  return sobreId(form, "ABRIR_CICLO", "ciclo", (id) => abrirCiclo(getSql(), id), (r) => `Votação aberta. ${r.extra ?? ""}`);
 }
 
 export async function encerrarCicloAction(_: AcaoState, form: FormData) {
-  return sobreId(form, "ENCERRAR_CICLO", "ciclo", (id) => encerrarCiclo(getSql(), id), () => "Ciclo encerrado.");
+  return sobreId(form, "ENCERRAR_CICLO", "ciclo", (id) => encerrarCiclo(getSql(), id), () => "Votação encerrada.");
 }
 
 export async function rodarCodigoAction(_: AcaoState, form: FormData) {

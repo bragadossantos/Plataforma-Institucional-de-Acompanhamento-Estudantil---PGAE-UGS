@@ -50,16 +50,24 @@ export async function iniciarVotoAction(_: VotoState, form: FormData): Promise<V
     return { erro: "Demasiadas tentativas com códigos errados. Aguarde 15 minutos." };
   }
 
-  const p = entradaVotoSchema.safeParse({ codigo: form.get("codigo"), numero: form.get("numero"), website: "" });
+  const p = entradaVotoSchema.safeParse({
+    codigo: form.get("codigo"),
+    numero: form.get("numero"),
+    referencia: String(form.get("referencia") ?? ""),
+    website: "",
+  });
   if (!p.success) return { erro: p.error.issues[0]?.message ?? "Dados inválidos." };
 
   const id = normalizarIdEstudante(p.data.numero);
   if (!idEstudanteValido(id)) return { erro: "Número de estudante inválido (3 a 20 letras e números)." };
 
-  const ctx = await resolverCodigo(sql, p.data.codigo);
+  const ctx = await resolverCodigo(sql, p.data.codigo, p.data.referencia || null);
+  if (ctx === "AMBIGUO") {
+    return { erro: "Há várias votações abertas para a sua turma. Indique a referência da votação (ex.: VOT-7K9P)." };
+  }
   if (!ctx) {
     await registar(sql, chaveCodigo, LIMITE_CODIGO_ERRADO.janelaSeg);
-    return { erro: "Código inválido, ou a votação desta turma não está aberta." };
+    return { erro: "Código ou referência inválidos, ou a votação desta turma não está aberta." };
   }
 
   if (await jaVotou(sql, { turmaId: ctx.turmaId, cicloId: ctx.cicloId, idEstudante: id }, segredo("VOTE_PEPPER"))) {

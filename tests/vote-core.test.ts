@@ -91,7 +91,8 @@ describe("votação anónima", () => {
 
   it("o código da turma resolve para a turma e o ciclo ativo; código errado ou rascunho não", async () => {
     const r = await resolverCodigo(sql, `  ${codigo.toLowerCase()} `);
-    assert.deepEqual(r && { t: r.turmaId, c: r.cicloId }, { t: turmaId, c: cicloId });
+    assert.ok(typeof r === "object" && r !== null);
+    assert.deepEqual(typeof r === "object" && r ? { t: r.turmaId, c: r.cicloId } : null, { t: turmaId, c: cicloId });
     assert.equal(await resolverCodigo(sql, "EI3A-ZZZZ"), null);
     assert.equal(await resolverCodigo(sql, "'; DROP TABLE turmas;--"), null);
     await sql`UPDATE ciclos_avaliacao SET estado = 'RASCUNHO' WHERE id = ${cicloId}`;

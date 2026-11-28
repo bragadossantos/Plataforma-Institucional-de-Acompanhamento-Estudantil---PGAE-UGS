@@ -36,20 +36,43 @@ export type ResultadoVoto =
 
 class VotoDuplicado extends Error {}
 
-export type Contexto = { turmaId: number; cicloId: number; cicloTitulo: string };
+export type Contexto = {
+  turmaId: number;
+  cicloId: number;
+  cicloTitulo: string;
+  cicloDescricao: string | null;
+  referencia: string | null;
+};
 
 /** Código de turma → turma e ciclo ativo desse semestre. null se o código não serve. */
-export async function resolverCodigo(sql: Sql, codigo: string): Promise<Contexto | null> {
+/**
+ * Código de turma (+ referência opcional da votação) → turma e votação ativa que se lhe aplica.
+ * Uma votação aplica-se a uma turma se for GERAL ou da faculdade do curso da turma.
+ * null = nada aplicável; "AMBIGUO" = há várias votações abertas e falta indicar a referência.
+ */
+export async function resolverCodigo(
+  sql: Sql,
+  codigo: string,
+  referencia?: string | null,
+): Promise<Contexto | null | "AMBIGUO"> {
   const c = codigo.trim().toUpperCase();
   if (!/^[A-Z0-9-]{4,16}$/.test(c)) return null;
-  const [r] = await sql`
-    SELECT t.id AS turma_id, ci.id AS ciclo_id, ci.titulo
+  const ref = referencia ? referencia.trim().toUpperCase() : null;
+  if (ref !== null && !/^[A-Z0-9-]{4,16}$/.test(ref)) return null;
+  const rows = await sql`
+    SELECT t.id AS turma_id, ci.id AS ciclo_id, ci.titulo, ci.descricao, ci.referencia
     FROM turmas t
+    JOIN cursos cu ON cu.id = t.curso_id
     JOIN ciclos_avaliacao ci ON ci.semestre_letivo = t.semestre_letivo
     WHERE t.codigo_acesso = ${c} AND t.codigo_ativo
       AND ci.estado = 'ATIVO' AND NOW() BETWEEN ci.data_inicio AND ci.data_fim
-    ORDER BY ci.id DESC LIMIT 1`;
-  return r ? { turmaId: r.turma_id, cicloId: r.ciclo_id, cicloTitulo: r.titulo } : null;
+      AND (ci.ambito = 'GERAL' OR ci.faculdade_id = cu.faculdade_id)
+      AND (${ref}::text IS NULL OR ci.referencia = ${ref})
+    ORDER BY ci.id DESC LIMIT 2`;
+  if (rows.length === 0) return null;
+  if (rows.length > 1) return "AMBIGUO";
+  const r = rows[0];
+  return { turmaId: r.turma_id, cicloId: r.ciclo_id, cicloTitulo: r.titulo, cicloDescricao: r.descricao, referencia: r.referencia };
 }
 
 /** Docentes ativos da turma que o aluno vai avaliar. */
@@ -100,9 +123,12 @@ export async function submeterVoto(sql: Sql, v: VotoInput, pepper: string): Prom
   if (!idEstudanteValido(id)) return { ok: false, motivo: "INVALIDO", erro: "Número de estudante inválido." };
 
   const [ciclo] = await sql`
-    SELECT ci.id FROM ciclos_avaliacao ci JOIN turmas t ON t.semestre_letivo = ci.semestre_letivo
+    SELECT ci.id FROM ciclos_avaliacao ci
+    JOIN turmas t ON t.semestre_letivo = ci.semestre_letivo
+    JOIN cursos cu ON cu.id = t.curso_id
     WHERE ci.id = ${v.cicloId} AND t.id = ${v.turmaId} AND t.codigo_ativo
-      AND ci.estado = 'ATIVO' AND NOW() BETWEEN ci.data_inicio AND ci.data_fim`;
+      AND ci.estado = 'ATIVO' AND NOW() BETWEEN ci.data_inicio AND ci.data_fim
+      AND (ci.ambito = 'GERAL' OR ci.faculdade_id = cu.faculdade_id)`;
   if (!ciclo) return { ok: false, motivo: "CICLO_FECHADO", erro: "A votação não está aberta para esta turma." };
 
   const tds = await docentesDaTurma(sql, v.turmaId);
