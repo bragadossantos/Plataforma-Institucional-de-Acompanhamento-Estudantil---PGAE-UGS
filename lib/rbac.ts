@@ -39,7 +39,7 @@ export function navFor(role: Role): NavItem[] {
         { label: "Painel", href: "/gae", ready: true },
         { label: "Estrutura", href: "/gae/estrutura", ready: true },
         { label: "Utilizadores", href: "/gae/utilizadores", ready: true },
-        { label: "Ciclos", href: "/gae/ciclos", ready: true },
+        { label: "Votações", href: "/gae/ciclos", ready: true },
         { label: "Auditorias", href: "/gae/auditorias", ready: true },
         { label: "Relatórios", href: "/gae/relatorios", ready: true },
         { label: "Desafios", href: "/insights", ready: true },
@@ -47,7 +47,7 @@ export function navFor(role: Role): NavItem[] {
     case "GAE_ANALISTA":
       return [
         { label: "Painel", href: "/gae", ready: true },
-        { label: "Ciclos", href: "/gae/ciclos", ready: true },
+        { label: "Votações", href: "/gae/ciclos", ready: true },
         { label: "Auditorias", href: "/gae/auditorias", ready: true },
         { label: "Relatórios", href: "/gae/relatorios", ready: true },
         { label: "Desafios", href: "/insights", ready: true },

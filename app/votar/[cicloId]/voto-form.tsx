@@ -44,7 +44,7 @@ function Nota({ name, label }: { name: string; label: string }) {
   );
 }
 
-export function VotoForm({ docentes }: { docentes: Docente[] }) {
+export function VotoForm({ docentes, titulo, descricao }: { docentes: Docente[]; titulo: string; descricao: string | null }) {
   const [passo, setPasso] = useState<2 | 3>(2);
   const [aviso, setAviso] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -83,6 +83,12 @@ export function VotoForm({ docentes }: { docentes: Docente[] }) {
         </div>
         <p className="text-sm font-semibold text-ink-muted">Passo {passo} de 3</p>
         <h1 className="font-display text-2xl font-bold">{passo === 2 ? "Avalia os teus docentes" : "Quase a acabar"}</h1>
+        {(titulo || descricao) && (
+          <div className="mt-3 rounded-control border border-border bg-surface p-3 text-sm">
+            {titulo && <p className="font-semibold">{titulo}</p>}
+            {descricao && <p className="mt-1 whitespace-pre-line text-ink-muted">{descricao}</p>}
+          </div>
+        )}
         <p className="mt-2 rounded-control bg-ok-bg px-3 py-2 text-sm font-semibold text-ok">✔ Voto 100% anónimo</p>
       </header>
 

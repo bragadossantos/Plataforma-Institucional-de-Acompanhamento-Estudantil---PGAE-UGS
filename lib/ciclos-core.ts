@@ -1,6 +1,7 @@
-// Ciclos de avaliação e códigos de turma, sem dependências do Next.js.
+// Votações (ciclos de avaliação) e códigos de turma, sem dependências do Next.js.
 import type { Sql } from "postgres";
 import { gerarCodigoTurma } from "./codigo-turma.ts";
+import { gerarReferencia } from "./referencia.ts";
 
 export type Res = { ok: true; id: number; extra?: string } | { ok: false; erro: string };
 
@@ -10,42 +11,74 @@ const fimDoDia = (d: string) => `${d}T23:59:59+01:00`;
 
 export async function criarCiclo(
   sql: Sql,
-  d: { titulo: string; semestre: string; inicio: string; fim: string },
+  d: {
+    titulo: string;
+    semestre: string;
+    inicio: string;
+    fim: string;
+    descricao?: string | null;
+    ambito?: "GERAL" | "FACULDADE";
+    faculdadeId?: number | null;
+  },
   criadoPor: number,
-): Promise<Res> {
+): Promise<Res & { referencia?: string }> {
   if (d.fim < d.inicio) return { ok: false, erro: "A data de fim não pode ser anterior à de início." };
-  const [r] = await sql`
-    INSERT INTO ciclos_avaliacao (titulo, semestre_letivo, data_inicio, data_fim, criado_por)
-    VALUES (${d.titulo}, ${d.semestre}, ${inicioDoDia(d.inicio)}, ${fimDoDia(d.fim)}, ${criadoPor})
-    RETURNING id`;
-  return { ok: true, id: r.id };
+  const ambito = d.ambito ?? "GERAL";
+  const faculdadeId = ambito === "FACULDADE" ? (d.faculdadeId ?? null) : null;
+  if (ambito === "FACULDADE") {
+    if (faculdadeId === null) return { ok: false, erro: "Escolha a faculdade desta votação." };
+    const [f] = await sql`SELECT 1 FROM faculdades WHERE id = ${faculdadeId} AND ativa`;
+    if (!f) return { ok: false, erro: "Faculdade inválida ou inativa." };
+  }
+  for (let i = 0; i < 6; i++) {
+    const referencia = gerarReferencia("VOT");
+    try {
+      const [r] = await sql`
+        INSERT INTO ciclos_avaliacao (titulo, semestre_letivo, data_inicio, data_fim, criado_por, descricao, ambito, faculdade_id, referencia)
+        VALUES (${d.titulo}, ${d.semestre}, ${inicioDoDia(d.inicio)}, ${fimDoDia(d.fim)}, ${criadoPor},
+                ${d.descricao ?? null}, ${ambito}, ${faculdadeId}, ${referencia})
+        RETURNING id`;
+      return { ok: true, id: r.id, referencia };
+    } catch (e) {
+      if ((e as { code?: string }).code !== "23505") throw e;
+    }
+  }
+  return { ok: false, erro: "Não foi possível gerar uma referência única. Tente novamente." };
 }
 
-/** RASCUNHO → ATIVO. Só um ciclo ativo por semestre; exige turmas com docentes. */
+/** RASCUNHO → ATIVO. Uma votação ativa por semestre e âmbito; exige turmas (do âmbito) com docentes. */
 export async function abrirCiclo(sql: Sql, id: number): Promise<Res> {
-  const [c] = await sql`SELECT estado, semestre_letivo, data_fim FROM ciclos_avaliacao WHERE id = ${id}`;
-  if (!c) return { ok: false, erro: "Ciclo não encontrado." };
-  if (c.estado !== "RASCUNHO") return { ok: false, erro: "Só se abre um ciclo em rascunho." };
-  if (new Date(c.data_fim) < new Date()) return { ok: false, erro: "A data de fim deste ciclo já passou." };
+  const [c] = await sql`
+    SELECT estado, semestre_letivo, data_fim, ambito, faculdade_id FROM ciclos_avaliacao WHERE id = ${id}`;
+  if (!c) return { ok: false, erro: "Votação não encontrada." };
+  if (c.estado !== "RASCUNHO") return { ok: false, erro: "Só se abre uma votação em rascunho." };
+  if (new Date(c.data_fim) < new Date()) return { ok: false, erro: "A data de fim desta votação já passou." };
 
   const [ativo] = await sql`
-    SELECT 1 FROM ciclos_avaliacao WHERE estado = 'ATIVO' AND semestre_letivo = ${c.semestre_letivo}`;
-  if (ativo) return { ok: false, erro: "Já existe um ciclo ativo neste semestre. Encerre-o primeiro." };
+    SELECT 1 FROM ciclos_avaliacao
+    WHERE estado = 'ATIVO' AND semestre_letivo = ${c.semestre_letivo} AND ambito = ${c.ambito}
+      AND faculdade_id IS NOT DISTINCT FROM ${c.faculdade_id}`;
+  if (ativo) {
+    return { ok: false, erro: "Já existe uma votação ativa com este âmbito neste semestre. Encerre-a primeiro." };
+  }
 
   const [{ n }] = await sql`
     SELECT COUNT(DISTINCT t.id)::int AS n
-    FROM turmas t JOIN turma_docentes td ON td.turma_id = t.id AND td.ativo
-    WHERE t.semestre_letivo = ${c.semestre_letivo}`;
-  if (n === 0) return { ok: false, erro: "Não há turmas com docentes associados neste semestre." };
+    FROM turmas t
+    JOIN cursos cu ON cu.id = t.curso_id
+    JOIN turma_docentes td ON td.turma_id = t.id AND td.ativo
+    WHERE t.semestre_letivo = ${c.semestre_letivo}
+      AND (${c.ambito} = 'GERAL' OR cu.faculdade_id = ${c.faculdade_id})`;
+  if (n === 0) return { ok: false, erro: "Não há turmas com docentes associados neste semestre e âmbito." };
 
   await sql`UPDATE ciclos_avaliacao SET estado = 'ATIVO' WHERE id = ${id}`;
   return { ok: true, id, extra: `${n} turmas podem votar.` };
 }
 
-/** ATIVO → ENCERRADO. Definitivo: um ciclo encerrado não volta a abrir. */
+/** ATIVO → ENCERRADO. Definitivo: uma votação encerrada não volta a abrir. */
 export async function encerrarCiclo(sql: Sql, id: number): Promise<Res> {
   const [r] = await sql`UPDATE ciclos_avaliacao SET estado = 'ENCERRADO' WHERE id = ${id} AND estado = 'ATIVO' RETURNING id`;
-  return r ? { ok: true, id } : { ok: false, erro: "Só se encerra um ciclo ativo." };
+  return r ? { ok: true, id } : { ok: false, erro: "Só se encerra uma votação ativa." };
 }
 
 /** Novo código de acesso (o anterior deixa de funcionar de imediato) e reativa o acesso. */

@@ -17,7 +17,9 @@ export default async function VotoPage({ params }: { params: Promise<{ cicloId: 
   // Sem testemunho válido, ou de outro ciclo: volta ao ecrã 1.
   if (!token || String(token.c) !== cicloId) redirect("/votar");
 
-  const docentes = await docentesDaTurma(getSql(), token.t);
+  const sql = getSql();
+  const [ciclo] = await sql`SELECT titulo, descricao FROM ciclos_avaliacao WHERE id = ${token.c}`;
+  const docentes = await docentesDaTurma(sql, token.t);
   if (docentes.length === 0) redirect("/votar");
 
   return (
@@ -26,7 +28,7 @@ export default async function VotoPage({ params }: { params: Promise<{ cicloId: 
         <Emblema tamanho={36} priority />
         <span className="font-display text-sm font-medium tracking-wide text-ink-muted">PGAE · UGS</span>
       </div>
-      <VotoForm docentes={docentes.map((d) => ({ id: d.id, disciplina: d.disciplina, nome: d.nome }))} />
+      <VotoForm titulo={ciclo?.titulo ?? ""} descricao={ciclo?.descricao ?? null} docentes={docentes.map((d) => ({ id: d.id, disciplina: d.disciplina, nome: d.nome }))} />
     </main>
   );
 }

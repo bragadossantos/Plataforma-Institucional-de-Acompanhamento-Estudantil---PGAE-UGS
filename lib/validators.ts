@@ -102,6 +102,18 @@ export const cicloSchema = z.object({
   semestre: texto(20).pipe(z.string().regex(/^\d{4}-S[12]$/, "Formato do semestre: 2026-S2.")),
   inicio: dataISO,
   fim: dataISO,
+  descricao: z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").replace(/<[^>]*>/g, "").trim())
+    .pipe(z.string().max(1000, "Descrição: máximo 1000 caracteres."))
+    .transform((v) => (v === "" ? null : v)),
+  ambito: z.enum(["GERAL", "FACULDADE"], "Selecione o âmbito.").default("GERAL"),
+  faculdadeId: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined || v === "" ? null : Number(v)))
+    .pipe(z.number().int().positive().nullable()),
 });
 
 // ---------------------------------------------------------------------
@@ -110,6 +122,7 @@ export const cicloSchema = z.object({
 export const entradaVotoSchema = z.object({
   codigo: z.string().trim().min(4, "Indique o código da turma.").max(16, "Código inválido."),
   numero: z.string().trim().min(3, "Indique o seu número de estudante.").max(40, "Número inválido."),
+  referencia: z.string().trim().max(16, "Referência inválida.").optional(),
   // Honeypot: campo invisível; humanos nunca o preenchem.
   website: z.string().max(200).optional(),
 });
