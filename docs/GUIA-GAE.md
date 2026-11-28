@@ -31,3 +31,12 @@
 - Ninguém, nem a administração, consegue ligar um aluno ao seu voto.
 - Cinco tentativas falhadas bloqueiam a conta 15 minutos. Se um aluno errar o código 5 vezes, a rede fica bloqueada 15 minutos.
 - Problemas ou suspeitas de abuso: contacte a equipa técnica (ver `SECURITY.md`).
+
+## 5. Votações por âmbito e inquéritos (novidades)
+
+- **Votações** (antes "Ciclos"): ao criar, escreva uma **descrição** (os estudantes veem-na ao votar) e escolha o **âmbito**: geral ou por faculdade. Cada votação tem uma **referência** (`VOT-XXXX`). Os alunos votam com o código da turma; se houver mais de uma votação aberta para a turma, indicam também a referência.
+- **Inquéritos**: em *Inquéritos*, crie um à mão ou **carregue um PDF** feito no Word (tem de ter texto, não pode ser uma fotografia). Reveja as perguntas (tipo e opções) e abra. Cada inquérito tem uma referência `INQ-XXXX`.
+  - **Estudantes** respondem em `/inquerito` com a referência, o código da turma e o n.º de estudante (anónimo).
+  - **Delegados** respondem em *Inquéritos*, na sua área.
+- **Resultados**: contagens e percentagens por opção, filtros por faculdade e datas, relatório **semanal ou mensal** e exportação CSV. Os textos livres de estudantes só aparecem a partir de 5 respostas.
+- **Base de dados**: resumo de faculdades, cursos, turmas, estudantes e delegados, para apoiar os estudantes.

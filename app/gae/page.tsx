@@ -5,6 +5,7 @@ import { requireAuth } from "@/lib/auth";
 import { alertasCriticosAbertos, calcularKpis, ciclosDisponiveis, rankingDocentes, type LinhaDocente } from "@/lib/bi-core";
 import { AVISO_AMOSTRA, CLASSE_LABEL } from "@/lib/bi-metrics";
 import { getSql } from "@/lib/db";
+import { ResumoInqueritos } from "@/components/resumo-inqueritos";
 import { GAE_ROLES } from "@/lib/rbac";
 
 export const metadata: Metadata = { title: "Painel GAE · PGAE" };
@@ -32,12 +33,13 @@ export default async function GaePage({ searchParams }: { searchParams: Promise<
   if (cicloId === null) {
     return (
       <AppShell user={user} current="/gae" title="Painel GAE">
+        <ResumoInqueritos />
         <p className="max-w-prose text-ink-muted">
-          Ainda não há ciclos abertos ou encerrados. Crie e abra um ciclo em{" "}
+          Ainda não há votações abertas ou encerradas, por isso não há indicadores de avaliação docente. Crie e abra uma votação em{" "}
           <Link href="/gae/ciclos" className="font-semibold text-brand underline">
-            Ciclos
+            Votações
           </Link>{" "}
-          para começar a ver indicadores.
+          para começar a ver o ranking e a média pedagógica.
         </p>
       </AppShell>
     );
@@ -120,6 +122,8 @@ export default async function GaePage({ searchParams }: { searchParams: Promise<
           </div>
         </section>
       </div>
+
+      <ResumoInqueritos />
 
       <h2 className="mb-3 font-display text-lg font-bold">Todos os docentes avaliados</h2>
       <Tabela linhas={ranking} vazio="Ainda não há votos neste ciclo e filtro." detalhe />

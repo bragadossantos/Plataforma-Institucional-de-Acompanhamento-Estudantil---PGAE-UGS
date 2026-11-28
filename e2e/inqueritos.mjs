@@ -151,6 +151,11 @@ export async function fluxoInqueritos({ base, browser, gae, sql, codigo, turmaA,
   const csv = await gae.request.get(`${base}/api/export/inquerito?id=${idInq}`);
   const txt = await csv.text();
   check("CSV do inquérito: 200, BOM e sem texto livre oculto", csv.status() === 200 && txt.startsWith("﻿") && !txt.includes("Mais horarios"));
+  await gae.goto(`${base}/gae/base-dados`);
+  const baseTxt = (await gae.innerText("main")).toLowerCase();
+  check("base de dados do GAE: totais, por faculdade e por curso", baseTxt.includes("por faculdade") && baseTxt.includes("por curso") && baseTxt.includes("turmas registadas"));
+  await gae.goto(`${base}/gae`);
+  check("painel do GAE mostra o resumo do inquérito e da base de dados", (await gae.innerText("main")).toLowerCase().includes("respostas ao inquérito"));
   const anon = await (await browser.newContext()).request.get(`${base}/api/export/inquerito?id=${idInq}`);
   check("exportação do inquérito sem sessão devolve 401", anon.status() === 401);
 }
