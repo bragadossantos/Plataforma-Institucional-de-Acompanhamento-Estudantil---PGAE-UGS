@@ -23,7 +23,7 @@ export default function VotarPage() {
       <EntradaForm />
 
       <p className="text-xs text-ink-muted">
-        Privacidade: recolhemos apenas o necessário para a auditoria institucional (Lei n.º 22/11, Proteção de Dados
+        Tens uma referência de inquérito? <a href="/inquerito" className="font-semibold text-brand underline">Responder ao inquérito</a>. Privacidade: recolhemos apenas o necessário para a auditoria institucional (Lei n.º 22/11, Proteção de Dados
         Pessoais). O teu número não é guardado junto das tuas notas e ninguém, nem a administração, consegue ligar o
         teu nome ao teu voto.
       </p>

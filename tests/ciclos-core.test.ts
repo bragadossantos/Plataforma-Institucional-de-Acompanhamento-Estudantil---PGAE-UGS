@@ -61,7 +61,7 @@ describe("ciclos e códigos de turma", () => {
     const c2 = (await criarCiclo(sql, { titulo: "Ciclo 2", semestre: "2026-S2", inicio: ontem(), fim: daqui(7) }, adminId)) as { id: number };
     const dup = await abrirCiclo(sql, c2.id);
     assert.equal(dup.ok, false);
-    if (!dup.ok) assert.match(dup.erro, /já existe um ciclo ativo/i);
+    if (!dup.ok) assert.match(dup.erro, /já existe uma votação ativa/i);
     assert.equal((await abrirCiclo(sql, c1.id)).ok, false); // já ativo
   });
 

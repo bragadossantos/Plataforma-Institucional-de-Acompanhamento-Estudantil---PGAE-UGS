@@ -38,3 +38,7 @@ Thumbs.db
 .pglite*/
 .next-e2e/
 .next-build/
+
+# Dados reais e fotografias originais: NUNCA fazer commit (o repositório é público)
+/PGAE/
+/dados-reais/

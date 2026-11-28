@@ -27,6 +27,12 @@ export default function Home() {
         >
           Entrar (GAE e liderança de turma)
         </Link>
+        <Link
+          href="/inquerito"
+          className="flex min-h-11 items-center justify-center rounded-control border border-border bg-surface px-4 font-semibold"
+        >
+          Responder a um inquérito
+        </Link>
       </div>
     </main>
   );

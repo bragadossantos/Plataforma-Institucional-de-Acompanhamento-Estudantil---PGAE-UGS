@@ -34,6 +34,20 @@ export function EntradaForm() {
         />
       </div>
       <div>
+        <label htmlFor="referencia" className="text-sm font-semibold">
+          Referência da votação <span className="font-normal text-ink-muted">(se a tiveres)</span>
+        </label>
+        <input
+          id="referencia"
+          name="referencia"
+          placeholder="VOT-7K9P"
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          className={`${campo} font-mono font-medium uppercase`}
+        />
+      </div>
+      <div>
         <label htmlFor="numero" className="text-sm font-semibold">
           N.º de estudante
         </label>

@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { hashPassword } from "../lib/password.ts";
 import { bateria } from "./seguranca.mjs";
+import { fluxoInqueritos } from "./inqueritos.mjs";
 import { criarUtilizador } from "../lib/utilizadores-core.ts";
 import { associarDocente, criarCurso, criarDocente, criarFaculdade, criarTurma } from "../lib/estrutura-core.ts";
 
@@ -189,11 +190,11 @@ try {
   const dia = (d) => new Date(hoje.getTime() + d * 86400000).toISOString().slice(0, 10);
   await gae.fill("#inicio", dia(-1));
   await gae.fill("#fim", dia(7));
-  await gae.click("button:has-text('Criar ciclo')");
-  await gae.waitForSelector("text=Ciclo criado em rascunho");
+  await gae.click("button:has-text('Criar votação')");
+  await gae.waitForSelector("text=Votação criada em rascunho");
   await gae.click("button:has-text('Abrir votação')");
   await gae.waitForSelector("td span:text-is('Ativo')");
-  check("GAE cria e abre um ciclo de avaliação", true);
+  check("GAE cria e abre uma votação", true);
 
   // ------------------------------------------------------------------ Estudante (telemóvel 390x844)
   console.log("\nEstudante no telemóvel (390×844)");
@@ -207,7 +208,7 @@ try {
   await aluno.fill("#numero", "UGS20240001");
   await aluno.click("button:has-text('Continuar')");
   await aluno.waitForSelector("form [role=alert]");
-  check("código errado é recusado", (await aluno.textContent("form [role=alert]")).includes("Código inválido"));
+  check("código errado é recusado", (await aluno.textContent("form [role=alert]")).includes("inválidos"));
 
   await aluno.fill("#codigo", CODIGO.toLowerCase());
   await aluno.click("button:has-text('Continuar')");
@@ -408,6 +409,7 @@ try {
   const anon = await browser.newContext();
   check("sem sessão a exportação devolve 401", (await anon.request.get(`${base}/api/export/pdf?ciclo=${cid}`)).status() === 401);
   await bateria({ base, browser, gae, dp, sql, turmaA: t.id, tdB, codigo: CODIGO, check });
+  await fluxoInqueritos({ base, browser, gae, sql, codigo: CODIGO, turmaA: t.id, check });
 
   check("nenhuma violação da CSP em todas as páginas visitadas", violacoes.length === 0, violacoes[0] ?? "");
 } catch (e) {
