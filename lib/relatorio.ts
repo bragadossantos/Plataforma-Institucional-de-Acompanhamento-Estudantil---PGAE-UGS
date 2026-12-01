@@ -147,7 +147,7 @@ export async function paraPdf(r: Relatorio): Promise<Uint8Array> {
     pagina.drawText(seguro(val), { x: x + 8, y: y - 38, size: 20, font: negrito, color: i === 3 && k.alertasCriticosAbertos > 0 ? rgb(0.725, 0.11, 0.11) : COR.ink });
   });
   y -= 68;
-  texto(`${k.votosUnicos} de ${k.alunosEstimados} alunos estimados participaram.`, M, 9, fonte, COR.muted);
+  texto(`${k.votosUnicos} de ${k.alunosEstimados} alunos (número aproximado, estimado pelos delegados) participaram.`, M, 9, fonte, COR.muted);
   y -= 26;
 
   const titulo = (t: string) => {

@@ -35,7 +35,7 @@ export async function ResumoInqueritos() {
         <Mini rot="Faculdades" val={base.faculdades.length} />
         <Mini rot="Cursos" val={base.cursos.length} />
         <Mini rot="Turmas registadas" val={base.totais.turmas} />
-        <Mini rot="Estudantes (turmas)" val={base.totais.estudantes} />
+        <Mini rot="Estudantes (aprox.)" val={base.totais.estudantes} aprox nota="Número aproximado, estimado pelos delegados de cada turma." />
       </div>
 
       {escolhas.length > 0 && (
@@ -67,11 +67,12 @@ export async function ResumoInqueritos() {
   );
 }
 
-function Mini({ rot, val }: { rot: string; val: number }) {
+function Mini({ rot, val, aprox, nota }: { rot: string; val: number; aprox?: boolean; nota?: string }) {
   return (
     <div className="rounded-card border border-border bg-surface p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{rot}</p>
-      <p className="mt-1 font-display text-3xl font-bold leading-none tabular-nums">{val}</p>
+      <p className="mt-1 font-display text-3xl font-bold leading-none tabular-nums">{aprox ? "≈ " : ""}{val}</p>
+      {nota && <p className="mt-1 text-xs text-ink-muted">{nota}</p>}
     </div>
   );
 }

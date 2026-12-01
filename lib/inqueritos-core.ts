@@ -405,3 +405,44 @@ export async function respostasPorPeriodo(sql: Sql, inqueritoId: number, granula
     WHERE r.inquerito_id = ${inqueritoId} ${filtroResp(sql, f)}
     GROUP BY 1 ORDER BY 1`;
 }
+
+/**
+ * Vista geral de um inquérito para os relatórios: o que foi, a quem se dirigiu, quando decorreu e quem participou
+ * (faculdades e cursos), ao lado dos totais da estrutura. Só agregados.
+ */
+export async function visaoInquerito(sql: Sql, inqueritoId: number, f: FiltrosResultados = {}) {
+  const inq = await obterInquerito(sql, inqueritoId);
+  if (!inq) return null;
+  const [meta] = await sql`
+    SELECT i.criado_em, i.origem, fa.sigla AS fac_sigla, fa.nome AS fac_nome
+    FROM inqueritos i LEFT JOIN faculdades fa ON fa.id = i.faculdade_id WHERE i.id = ${inqueritoId}`;
+  const porFaculdade = await sql<{ sigla: string; nome: string; respostas: number }[]>`
+    SELECT fa.sigla, fa.nome, COUNT(*)::int AS respostas
+    FROM inquerito_respostas r JOIN faculdades fa ON fa.id = r.faculdade_id
+    WHERE r.inquerito_id = ${inqueritoId} ${filtroResp(sql, f)} GROUP BY fa.sigla, fa.nome ORDER BY 3 DESC, 1`;
+  const porCurso = await sql<{ codigo: string; nome: string; sigla: string; respostas: number }[]>`
+    SELECT c.codigo, c.nome, fa.sigla, COUNT(*)::int AS respostas
+    FROM inquerito_respostas r JOIN cursos c ON c.id = r.curso_id JOIN faculdades fa ON fa.id = c.faculdade_id
+    WHERE r.inquerito_id = ${inqueritoId} ${filtroResp(sql, f)} GROUP BY c.codigo, c.nome, fa.sigla ORDER BY 4 DESC, 1`;
+  const [per] = await sql`
+    SELECT to_char(MIN(r.data_registo), 'YYYY-MM-DD') AS primeira, to_char(MAX(r.data_registo), 'YYYY-MM-DD') AS ultima,
+           COUNT(*)::int AS total, COUNT(*) FILTER (WHERE r.origem = 'IMPORTADO')::int AS papel,
+           COUNT(DISTINCT r.turma_id)::int AS turmas_ligadas
+    FROM inquerito_respostas r WHERE r.inquerito_id = ${inqueritoId} ${filtroResp(sql, f)}`;
+  const [est] = await sql`
+    SELECT (SELECT COUNT(*)::int FROM faculdades) AS faculdades, (SELECT COUNT(*)::int FROM cursos WHERE ativo) AS cursos,
+           (SELECT COUNT(*)::int FROM turmas) AS turmas, (SELECT COALESCE(SUM(total_estimado_alunos), 0)::int FROM turmas) AS estudantes`;
+  const temas: string[] = [];
+  for (const p of inq.perguntas) if (p.secao && !temas.includes(p.secao)) temas.push(p.secao);
+  return {
+    titulo: inq.titulo, referencia: inq.referencia, descricao: inq.descricao, introducao: inq.introducao, publico: inq.publico,
+    ambito: inq.ambito, faculdadeAlvo: meta.fac_sigla ? `${meta.fac_sigla} (${meta.fac_nome})` : null, estado: inq.estado,
+    criadoEm: new Date(meta.criado_em).toLocaleDateString("pt-AO", { timeZone: "Africa/Luanda" }),
+    origem: meta.origem as "MANUAL" | "PDF",
+    primeiraResposta: (per.primeira as string | null) ?? null, ultimaResposta: (per.ultima as string | null) ?? null,
+    respostas: per.total as number, respostasPapel: per.papel as number, perguntas: inq.perguntas.length, temas,
+    faculdades: porFaculdade, cursos: porCurso,
+    estrutura: { faculdades: est.faculdades as number, cursos: est.cursos as number, turmas: est.turmas as number, estudantesAprox: est.estudantes as number },
+  };
+}
+export type VisaoInquerito = NonNullable<Awaited<ReturnType<typeof visaoInquerito>>>;

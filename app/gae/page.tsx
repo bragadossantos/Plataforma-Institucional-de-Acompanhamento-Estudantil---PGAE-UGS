@@ -67,7 +67,7 @@ export default async function GaePage({ searchParams }: { searchParams: Promise<
       </div>
 
       <section aria-label="Indicadores" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Taxa de adesão global" valor={`${fmt(kpis.adesaoGlobal, 0)} %`} nota={`${kpis.votosUnicos} de ${kpis.alunosEstimados} alunos estimados`} />
+        <Kpi label="Taxa de adesão global" valor={`${fmt(kpis.adesaoGlobal, 0)} %`} nota={`${kpis.votosUnicos} de ${kpis.alunosEstimados} alunos (aprox., estimativa dos delegados)`} />
         <Kpi label="Média pedagógica UGS" valor={fmt(kpis.mediaPedagogica)} nota="IDD ponderado, só grupos com ≥ 5 votos" />
         <Kpi label="Docentes em destaque" valor={String(kpis.docentesDestaque)} nota="IDD ≥ 4,20" />
         <Kpi
