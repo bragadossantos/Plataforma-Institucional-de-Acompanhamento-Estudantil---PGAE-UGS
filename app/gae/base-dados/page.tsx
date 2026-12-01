@@ -27,7 +27,7 @@ export default async function BaseDadosPage() {
         <Kpi rot="Faculdades" val={v.faculdades.length} />
         <Kpi rot="Cursos" val={v.cursos.length} />
         <Kpi rot="Turmas registadas" val={v.totais.turmas} />
-        <Kpi rot="Estudantes (turmas)" val={v.totais.estudantes} />
+        <Kpi rot="Estudantes (aprox.)" val={v.totais.estudantes} nota="Estimativa dos delegados, não é uma contagem exata" />
         <Kpi rot="Líderes de turma" val={v.totais.lideranca} nota="Delegados, subdelegados e secretários" />
       </section>
 
@@ -39,7 +39,7 @@ export default async function BaseDadosPage() {
               <th className={th}>Faculdade</th>
               <th className={`${th} text-right`}>Cursos</th>
               <th className={`${th} text-right`}>Turmas</th>
-              <th className={`${th} text-right`}>Estudantes</th>
+              <th className={`${th} text-right`}>Estudantes (aprox.)</th>
               <th className={`${th} text-right`}>Delegados</th>
             </tr>
           </thead>
@@ -68,7 +68,7 @@ export default async function BaseDadosPage() {
             <tr>
               <th className={th}>Curso</th>
               <th className={`${th} text-right`}>Turmas</th>
-              <th className={`${th} text-right`}>Estudantes</th>
+              <th className={`${th} text-right`}>Estudantes (aprox.)</th>
               <th className={`${th} text-right`}>Delegados</th>
               <th className={`${th} text-right`}>Sem delegado</th>
               {comDeclaracoes && <th className={`${th} text-right`}>Declarado (inquéritos)</th>}
