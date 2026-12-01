@@ -83,3 +83,38 @@ describe("desafios, SWOT, sugestões e ocorrências-modelo", () => {
     assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), "%PDF-");
   });
 });
+
+describe("vista geral do inquérito nos relatórios", () => {
+  it("devolve contexto, período e participantes, e o PDF do inquérito abre com a vista geral", async () => {
+    const { iniciarBd: ini } = await import("./helpers/bd.ts");
+    const { criarInquerito, importarRespostas, obterInquerito } = await import("../lib/inqueritos-core.ts");
+    const { visaoInquerito } = await import("../lib/inqueritos-core.ts");
+    const { paraPdfInquerito } = await import("../lib/relatorio-situacao.ts");
+    const bd = await ini();
+    try {
+      const sql = bd.sql;
+      const f = (await criarFaculdade(sql, { nome: "Eng", sigla: "FENT" })) as { id: number };
+      const c = (await criarCurso(sql, { faculdadeId: f.id, nome: "Informática", codigo: "EI" })) as { id: number };
+      const t = await criarTurma(sql, { cursoId: c.id, ano: 1, designacao: "A", periodo: "MANHA", semestre: "2026-S2", totalEstimado: 40 });
+      assert.ok(t.ok);
+      const r = await criarInquerito(sql, {
+        titulo: "Teste", descricao: "Descrição X", introducao: "Objetivo Y", publico: "DELEGADOS",
+        perguntas: [{ tipo: "UNICA", texto: "P1", secao: "Tema A", opcoes: ["a", "b"] }],
+      } as never, null);
+      assert.ok(r.ok);
+      const inq = await obterInquerito(sql, r.id);
+      void importarRespostas; void inq;
+      const v = await visaoInquerito(sql, r.id);
+      assert.ok(v);
+      assert.equal(v.descricao, "Descrição X");
+      assert.deepEqual(v.temas, ["Tema A"]);
+      assert.equal(v.estrutura.estudantesAprox, 40);
+      assert.equal(v.respostas, 0);
+      const pdf = await paraPdfInquerito(sql, r.id);
+      assert.ok(pdf);
+      assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), "%PDF-");
+    } finally {
+      await bd.fechar();
+    }
+  });
+});

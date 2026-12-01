@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { requireAuth } from "@/lib/auth";
 import { getSql } from "@/lib/db";
-import { resultados, respostasPorPeriodo } from "@/lib/inqueritos-core";
+import { resultados, respostasPorPeriodo, visaoInquerito } from "@/lib/inqueritos-core";
 import { GAE_ROLES } from "@/lib/rbac";
 
 export const metadata: Metadata = { title: "Resultados do inquérito · PGAE" };
@@ -23,6 +23,7 @@ export default async function ResultadosPage({ params, searchParams }: { params:
   const f = { faculdadeId: num(q.faculdade), de: data(q.de), ate: data(q.ate) };
   const r = await resultados(sql, Number(id), f);
   if (!r) notFound();
+  const v = await visaoInquerito(sql, Number(id), f);
   const gran = q.periodo === "mes" ? "mes" : "semana";
   const periodos = await respostasPorPeriodo(sql, Number(id), gran, f);
   const faculdades = await sql`SELECT id, sigla FROM faculdades ORDER BY sigla`;
@@ -85,6 +86,40 @@ export default async function ResultadosPage({ params, searchParams }: { params:
           Relatório (PDF)
         </a>
       </form>
+
+      {v && (
+        <section aria-label="Vista geral do inquérito" className="mb-6 rounded-card border border-border bg-surface p-4">
+          <h2 className="font-display text-lg font-bold">Vista geral do inquérito</h2>
+          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+            {[
+              ["Respostas", String(v.respostas)],
+              [`Faculdades (de ${v.estrutura.faculdades})`, String(v.faculdades.length)],
+              [`Cursos (de ${v.estrutura.cursos})`, String(v.cursos.length)],
+              ["Turmas registadas", String(v.estrutura.turmas)],
+              ["Estudantes (aprox.)", `≈ ${v.estrutura.estudantesAprox}`],
+            ].map(([rot, val]) => (
+              <div key={rot} className="rounded-control border border-border bg-bg p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{rot}</p>
+                <p className="mt-1 font-display text-2xl font-bold tabular-nums">{val}</p>
+              </div>
+            ))}
+          </div>
+          <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm md:grid-cols-[10rem_1fr]">
+            {v.descricao && (<><dt className="font-semibold text-ink-muted">Descrição</dt><dd>{v.descricao}</dd></>)}
+            {v.introducao && (<><dt className="font-semibold text-ink-muted">Objetivo</dt><dd>{v.introducao}</dd></>)}
+            <dt className="font-semibold text-ink-muted">Dirigido a</dt>
+            <dd>{v.publico === "ESTUDANTES" ? "Estudantes" : "Delegados"} · {v.ambito === "GERAL" ? "toda a universidade" : `faculdade ${v.faculdadeAlvo ?? ""}`}</dd>
+            <dt className="font-semibold text-ink-muted">Realização</dt>
+            <dd>
+              {v.primeiraResposta ? (v.primeiraResposta === v.ultimaResposta ? v.primeiraResposta : `${v.primeiraResposta} a ${v.ultimaResposta}`) : "sem respostas"} (criado em {v.criadoEm})
+            </dd>
+            {v.temas.length > 0 && (<><dt className="font-semibold text-ink-muted">Temas</dt><dd>{v.temas.join("; ")}</dd></>)}
+            {v.faculdades.length > 0 && (<><dt className="font-semibold text-ink-muted">Faculdades</dt><dd>{v.faculdades.map((x) => `${x.sigla} (${x.respostas})`).join(", ")}</dd></>)}
+            {v.cursos.length > 0 && (<><dt className="font-semibold text-ink-muted">Cursos</dt><dd>{v.cursos.map((x) => `${x.codigo} (${x.respostas})`).join(", ")}</dd></>)}
+          </dl>
+          <p className="mt-3 text-xs text-ink-muted">O número de estudantes é aproximado: vem das estimativas dos delegados, não de uma contagem oficial.</p>
+        </section>
+      )}
 
       <section className="mb-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-card border border-border bg-surface p-4">

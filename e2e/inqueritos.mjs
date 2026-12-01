@@ -147,6 +147,10 @@ export async function fluxoInqueritos({ base, browser, gae, sql, codigo, turmaA,
   const res = await gae.innerText("main");
   check("resultados: 1 resposta e contagens por opção", res.includes("1 resposta(s)") && /100 %/.test(res));
   check("anonimato: texto livre de estudantes oculto com menos de 5 respostas", res.includes("Amostra insuficiente") && !res.includes("Mais horarios de atendimento"));
+  const resl = res.toLowerCase();
+  check("resultados: vista geral com faculdades, cursos, realização e estudantes aproximados", ["vista geral do inquérito", "faculdades", "cursos", "realização", "estudantes (aprox.)"].every((x) => resl.includes(x)));
+  const pdfInq = await gae.request.get(`${base}/api/export/inquerito-pdf?id=${idInq}`);
+  check("PDF do inquérito exportável", pdfInq.status() === 200 && (await pdfInq.body()).subarray(0, 5).toString() === "%PDF-");
   check("relatório por semana disponível", res.includes("Respostas por semana"));
   const csv = await gae.request.get(`${base}/api/export/inquerito?id=${idInq}`);
   const txt = await csv.text();

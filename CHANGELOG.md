@@ -4,6 +4,12 @@ Segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 `v1.0.0-rc.1` foi a primeira versão na `main`; a atual é a `v1.0.0-rc.2`. É um *release candidate*: o código está completo e testado, mas o deploy (Neon e Vercel), os telemóveis reais e o Wi-Fi do campus ainda não foram verificados (ver [VALIDACAO-SEGURANCA.md](docs/VALIDACAO-SEGURANCA.md)). Passa a `v1.0.0` depois dessa verificação.
 
+## [v1.2.1-rc.1] — 2026-12-01
+
+- **Relatórios com vista geral**: o PDF do inquérito (e o relatório de situação) abrem agora com a vista geral — respostas, faculdades, cursos, turmas registadas e estudantes aproximados — seguida da descrição, objetivo, público e âmbito, data de realização, temas e das faculdades e cursos que participaram. Os resultados no ecrã têm a mesma secção.
+- **Estudantes aproximados**: o painel, a base de dados e os relatórios passam a indicar "aprox." — o número vem das estimativas dos delegados, não de uma contagem exata.
+- `npm test` 157 · `npm run e2e` 101.
+
 ## [v1.2.0-rc.1] — 2026-11-28
 
 ### Auscultação, ocorrências e painel de Desafios

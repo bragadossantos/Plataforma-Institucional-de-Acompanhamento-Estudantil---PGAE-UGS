@@ -3,7 +3,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 import type { Sql } from "postgres";
 import { EMBLEMA_PNG_BASE64 } from "./brand-data.ts";
 import { painelDesafios, QUADRANTE_LABEL, QUADRANTES } from "./desafios-core.ts";
-import { resultados } from "./inqueritos-core.ts";
+import { resultados, visaoInquerito, type VisaoInquerito } from "./inqueritos-core.ts";
 
 const LARG = 595.28;
 const ALT = 841.89;
@@ -114,6 +114,60 @@ const CATEGORIA: Record<string, string> = { DIDATICA: "Didática", AVALIACAO: "A
 const ORIGEM: Record<string, string> = { DELEGADO: "Delegados", GAE: "GAE", INQUERITO: "Inquéritos" };
 const ABERTOS = ["NOVO", "EM_ANALISE", "ENCAMINHADO_DIRECAO"];
 
+const PUBLICO: Record<string, string> = { ESTUDANTES: "Estudantes", DELEGADOS: "Delegados" };
+const dataIso = (d: string | null) => (d ? d.split("-").reverse().join("/") : "-");
+
+/** Linha "rótulo: valor" com o valor alinhado e quebrado em linhas. */
+function kv(p: Pdf, k: string, v: string) {
+  const ls = p.linhas(v, LARG - 2 * M - 130, 9.5);
+  p.garantir(ls.length * 13 + 4);
+  p.texto(k, 9, p.negrito, COR.muted);
+  for (const l of ls) {
+    p.texto(l, 9.5, p.fonte, COR.ink, M + 130);
+    p.y -= 13;
+  }
+}
+
+/** Caixas com números (as mesmas do painel do GAE). */
+function caixas(p: Pdf, itens: { rot: string; val: string }[]) {
+  const n = itens.length;
+  const gap = 8;
+  const w = (LARG - 2 * M - gap * (n - 1)) / n;
+  p.garantir(52);
+  const topo = p.y;
+  itens.forEach((it, i) => {
+    const x = M + i * (w + gap);
+    p.pagina.drawRectangle({ x, y: topo - 44, width: w, height: 44, color: COR.fundo, borderColor: COR.linha, borderWidth: 0.8 });
+    p.pagina.drawText(seguro(it.val), { x: x + 8, y: topo - 24, size: 15, font: p.negrito, color: COR.brand });
+    p.pagina.drawText(seguro(it.rot), { x: x + 8, y: topo - 38, size: 7, font: p.fonte, color: COR.muted });
+  });
+  p.y = topo - 56;
+}
+
+/** Vista geral do inquérito: contexto, objetivo, período e quem participou, antes dos resultados. */
+function vistaGeralInquerito(p: Pdf, v: VisaoInquerito) {
+  p.secao("Vista geral do inquérito");
+  caixas(p, [
+    { rot: "Respostas", val: String(v.respostas) },
+    { rot: `Faculdades (de ${v.estrutura.faculdades})`, val: String(v.faculdades.length) },
+    { rot: `Cursos (de ${v.estrutura.cursos})`, val: String(v.cursos.length) },
+    { rot: "Turmas registadas", val: String(v.estrutura.turmas) },
+    { rot: "Estudantes (aprox.)", val: `~${v.estrutura.estudantesAprox}` },
+  ]);
+  kv(p, "Inquérito", `${v.titulo} (ref. ${v.referencia})`);
+  if (v.descricao) kv(p, "Descrição", v.descricao);
+  if (v.introducao) kv(p, "Objetivo / introdução", v.introducao);
+  kv(p, "Dirigido a", `${PUBLICO[v.publico] ?? v.publico} · ${v.ambito === "GERAL" ? "toda a universidade" : `faculdade ${v.faculdadeAlvo ?? ""}`}`);
+  const periodo = !v.primeiraResposta ? "sem respostas" : v.primeiraResposta === v.ultimaResposta ? dataIso(v.primeiraResposta) : `${dataIso(v.primeiraResposta)} a ${dataIso(v.ultimaResposta)}`;
+  kv(p, "Realização", `${periodo} (criado em ${v.criadoEm})`);
+  kv(p, "Recolha", `${v.respostas} respostas${v.respostasPapel ? `, ${v.respostasPapel} recolhidas em papel e importadas` : ""}; ${v.perguntas} perguntas${v.origem === "PDF" ? " (importadas de PDF)" : ""}`);
+  if (v.temas.length) kv(p, "Temas", v.temas.join("; "));
+  if (v.faculdades.length) kv(p, "Faculdades", v.faculdades.map((x) => `${x.sigla} (${x.respostas})`).join(", "));
+  if (v.cursos.length) kv(p, "Cursos", v.cursos.map((x) => `${x.codigo} (${x.respostas})`).join(", "));
+  p.paragrafo("O número de estudantes é aproximado: resulta das estimativas indicadas pelos delegados de cada turma, não de uma contagem oficial.", 8, COR.muted);
+  p.y -= 4;
+}
+
 export async function montarSituacao(sql: Sql) {
   const [{ total }] = await sql`SELECT COUNT(*)::int AS total FROM auditorias_sala`;
   const cont = async (col: "estado" | "categoria" | "origem") => {
@@ -133,6 +187,7 @@ export async function montarSituacao(sql: Sql) {
     ocorrencias: { total, porEstado: await cont("estado"), porCategoria: await cont("categoria"), porOrigem: await cont("origem"), abertas },
     painel: await painelDesafios(sql),
     inquerito: ult ? await resultados(sql, ult.id) : null,
+    visao: ult ? await visaoInquerito(sql, ult.id) : null,
   };
 }
 
@@ -141,6 +196,8 @@ export type Situacao = Awaited<ReturnType<typeof montarSituacao>>;
 export async function paraPdfSituacao(s: Situacao): Promise<Uint8Array> {
   const p = await Pdf.criar("Relatório de situação", "Ocorrências, desafios, análise SWOT e sugestões de melhoria", `Gerado em ${s.geradoEm}`);
   const oc = s.ocorrencias;
+
+  if (s.visao) vistaGeralInquerito(p, s.visao);
 
   p.secao(`Ocorrências (${oc.total})`);
   if (oc.total === 0) p.paragrafo("Ainda não há ocorrências registadas.", 9.5, COR.muted);
@@ -211,6 +268,9 @@ export async function paraPdfInquerito(sql: Sql, id: number, f: { faculdadeId?: 
   const r = await resultados(sql, id, f);
   if (!r) return null;
   const p = await Pdf.criar(r.inquerito.titulo, `Resultados do inquérito · ${r.inquerito.referencia}`, `${r.totalRespostas} respostas · gerado em ${dataPt()}`);
+  const v = await visaoInquerito(sql, id, f);
+  if (v) vistaGeralInquerito(p, v);
+  p.secao("Resultados");
   for (const q of r.perguntas) {
     p.garantir(60);
     p.paragrafo(`${q.ordem}. ${q.texto}`, 10, COR.ink, M, LARG - 2 * M, p.negrito);
