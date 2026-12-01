@@ -49,8 +49,8 @@ feat/nome-em-kebab-case ──PR──▶ develop ──PR (verificada)──▶
 Requisitos: Node.js 24+.
 
 ```bash
-git clone https://github.com/bragadossantos/Plataforma-Institucional-de-Acompanhamento-Estudantil---PGAE-UGS.git
-cd Plataforma-Institucional-de-Acompanhamento-Estudantil---PGAE-UGS
+git clone https://github.com/bragadossantos/pgae-ugs.git
+cd pgae-ugs
 git switch develop
 npm install
 cp .env.example .env.local      # preencher (ver abaixo)
