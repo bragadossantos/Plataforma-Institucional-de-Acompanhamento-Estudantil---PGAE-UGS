@@ -4,6 +4,15 @@ Segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 `v1.0.0-rc.1` foi a primeira versão na `main`; a atual é a `v1.0.0-rc.2`. É um *release candidate*: o código está completo e testado, mas o deploy (Neon e Vercel), os telemóveis reais e o Wi-Fi do campus ainda não foram verificados (ver [VALIDACAO-SEGURANCA.md](docs/VALIDACAO-SEGURANCA.md)). Passa a `v1.0.0` depois dessa verificação.
 
+## [v1.2.2-rc.1] — 2026-12-01
+
+### Documentos institucionais em PDF
+- **Novo motor de documentos** (`lib/pdf-doc.ts`) usado nos três relatórios exportados (inquérito, situação e votação para a Direção): margens largas, **texto justificado** com entrelinha folgada e controlo de linhas órfãs, secções numeradas, cabeçalho e rodapé correntes com a classificação **«documento confidencial»** e «Página X de Y», tabelas com cabeçalho repetido, caixas de números e barras com o valor alinhado à direita.
+- **Relatório do inquérito**: ficha de identificação, aviso de confidencialidade, vista geral (com tabelas de participação por faculdade e curso), **síntese** com a opção mais indicada de cada pergunta, resultados por tema (opção mais indicada destacada; «n de N respostas») e **notas metodológicas**.
+- **Relatório de situação**: resumo executivo com números e pontos-chave, itens gerados automaticamente assinalados como «modelo», SWOT em quadro 2×2 e notas e limitações.
+- **Relatório para a Direção** (votação) passa ao mesmo formato.
+- `npm test` 159 · `npm run e2e` 101.
+
 ## [v1.2.1-rc.1] — 2026-12-01
 
 - **Relatórios com vista geral**: o PDF do inquérito (e o relatório de situação) abrem agora com a vista geral — respostas, faculdades, cursos, turmas registadas e estudantes aproximados — seguida da descrição, objetivo, público e âmbito, data de realização, temas e das faculdades e cursos que participaram. Os resultados no ecrã têm a mesma secção.

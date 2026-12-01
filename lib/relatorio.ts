@@ -1,10 +1,9 @@
 // Relatório executivo para a Direção: modelo de dados, CSV e PDF.
 // O modelo só contém o que o dashboard já mostra, com a barreira k ≥ 5 (sem comentários, sem alunos).
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Sql } from "postgres";
 import { alertasCriticosAbertos, calcularKpis, rankingDocentes, type Filtros, type Kpis, type LinhaDocente } from "./bi-core.ts";
 import { AVISO_AMOSTRA, CLASSE_LABEL, K_MIN } from "./bi-metrics.ts";
-import { EMBLEMA_PNG_BASE64 } from "./brand-data.ts";
+import { COR, Doc, type Coluna } from "./pdf-doc.ts";
 
 export type Relatorio = {
   ciclo: { titulo: string; semestre: string; inicio: string; fim: string };
@@ -80,187 +79,88 @@ export function paraCsv(r: Relatorio): string {
 
 // ----------------------------------------------------------------------------- PDF
 
-const COR = { ink: rgb(0.063, 0.086, 0.169), muted: rgb(0.357, 0.38, 0.471), brand: rgb(0, 0.29, 0.678), accent: rgb(0.761, 0.255, 0.047), linha: rgb(0.863, 0.847, 0.8) };
-const LARG = 595.28;
-const ALT = 841.89;
-const M = 40;
-
-/** Helvetica (WinAnsi) não tem alguns símbolos: troca por equivalentes ASCII. */
-const seguro = (s: string) => s.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "?");
+const CLASSIFICACAO =
+  "Documento confidencial. Contém dados agregados e anonimizados, destinados à análise e à tomada de decisão pela Direção. Não divulgar fora das estruturas autorizadas.";
+const idd = (v: number | null) => (v === null ? "-" : v.toFixed(2).replace(".", ","));
 
 export async function paraPdf(r: Relatorio): Promise<Uint8Array> {
-  const doc = await PDFDocument.create();
-  doc.setTitle(`Relatório para a Direção - ${r.ciclo.titulo}`);
-  doc.setProducer("PGAE");
-  const fonte = await doc.embedFont(StandardFonts.Helvetica);
-  const negrito = await doc.embedFont(StandardFonts.HelveticaBold);
-
-  let pagina: PDFPage = doc.addPage([LARG, ALT]);
-  let y = ALT - M;
-
-  const nova = () => {
-    pagina = doc.addPage([LARG, ALT]);
-    y = ALT - M;
-  };
-  const garantir = (h: number) => {
-    if (y - h < M + 20) nova();
-  };
-  const texto = (t: string, x: number, tam: number, f: PDFFont = fonte, cor = COR.ink) =>
-    pagina.drawText(seguro(t), { x, y, size: tam, font: f, color: cor });
-  const cortar = (t: string, larg: number, tam: number, f: PDFFont) => {
-    let s = seguro(t);
-    while (s.length > 1 && f.widthOfTextAtSize(s, tam) > larg) s = s.slice(0, -1);
-    return s === seguro(t) ? s : `${s.slice(0, -1)}.`;
-  };
-
-  // Cabeçalho
-  pagina.drawRectangle({ x: 0, y: ALT - 70, width: LARG, height: 70, color: COR.ink });
-  const emblema = await doc.embedPng(Buffer.from(EMBLEMA_PNG_BASE64, "base64"));
-  pagina.drawImage(emblema, { x: M, y: ALT - 61, width: 52, height: 52 });
-  pagina.drawText("PGAE", { x: M + 62, y: ALT - 38, size: 22, font: negrito, color: rgb(1, 1, 1) });
-  pagina.drawText("Universidade Gregório Semedo - Grupo de Acompanhamento Estudantil", {
-    x: M + 62, y: ALT - 56, size: 9, font: fonte, color: rgb(0.85, 0.85, 0.9),
-  });
-  y = ALT - 100;
-  texto("Relatório para a Direção", M, 18, negrito, COR.ink);
-  y -= 20;
-  texto(`${r.ciclo.titulo} · ${r.ciclo.semestre}`, M, 11, negrito, COR.brand);
-  y -= 14;
-  texto(`Período: ${r.ciclo.inicio} a ${r.ciclo.fim} · ${r.filtros}`, M, 9, fonte, COR.muted);
-  y -= 12;
-  texto(`Gerado em ${r.geradoEm}`, M, 9, fonte, COR.muted);
-  y -= 26;
-
-  // KPIs
   const k = r.kpis;
-  const cartoes: [string, string][] = [
-    ["Taxa de adesão", `${k.adesaoGlobal.toFixed(0)} %`],
-    ["Média pedagógica", k.mediaPedagogica === null ? "-" : k.mediaPedagogica.toFixed(2).replace(".", ",")],
-    ["Docentes em destaque", String(k.docentesDestaque)],
-    ["Alertas críticos", String(k.alertasCriticosAbertos)],
-  ];
-  const largCartao = (LARG - 2 * M - 3 * 10) / 4;
-  cartoes.forEach(([rot, val], i) => {
-    const x = M + i * (largCartao + 10);
-    pagina.drawRectangle({ x, y: y - 52, width: largCartao, height: 56, borderColor: COR.linha, borderWidth: 1, color: rgb(0.984, 0.98, 0.965) });
-    pagina.drawText(seguro(rot), { x: x + 8, y: y - 12, size: 8, font: fonte, color: COR.muted });
-    pagina.drawText(seguro(val), { x: x + 8, y: y - 38, size: 20, font: negrito, color: i === 3 && k.alertasCriticosAbertos > 0 ? rgb(0.725, 0.11, 0.11) : COR.ink });
+  const d = await Doc.criar({
+    tipo: "Relatório institucional",
+    titulo: "Relatório para a Direção",
+    subtitulo: `${r.ciclo.titulo} · ${r.ciclo.semestre}`,
+    cabecalho: `Relatório para a Direção · ${r.ciclo.titulo}`,
+    tituloDocumento: `Relatório para a Direção - ${r.ciclo.titulo}`,
+    classificacao: CLASSIFICACAO,
+    meta: [
+      ["Votação", `${r.ciclo.titulo} (${r.ciclo.semestre})`],
+      ["Período", `${r.ciclo.inicio} a ${r.ciclo.fim}`],
+      ["Âmbito do relatório", r.filtros],
+      ["Gerado em", r.geradoEm],
+    ],
   });
-  y -= 68;
-  texto(`${k.votosUnicos} de ${k.alunosEstimados} alunos (número aproximado, estimado pelos delegados) participaram.`, M, 9, fonte, COR.muted);
-  y -= 26;
+  let n = 0;
+  const sec = (t: string) => d.seccao(`${++n}.`, t);
 
-  const titulo = (t: string) => {
-    garantir(40);
-    texto(t, M, 13, negrito, COR.ink);
-    y -= 8;
-    pagina.drawLine({ start: { x: M, y }, end: { x: LARG - M, y }, thickness: 1, color: COR.linha });
-    y -= 16;
-  };
+  sec("Resumo");
+  d.caixas([
+    { rot: "Taxa de adesão", val: `${k.adesaoGlobal.toFixed(0)} %` },
+    { rot: "Média pedagógica", val: idd(k.mediaPedagogica) },
+    { rot: "Docentes em destaque", val: String(k.docentesDestaque) },
+    { rot: "Alertas críticos abertos", val: String(k.alertasCriticosAbertos) },
+  ]);
+  d.paragrafo(
+    `Participaram ${k.votosUnicos} de ${k.alunosEstimados} alunos (valor aproximado, estimado pelos delegados de cada turma), o que corresponde a uma taxa de adesão de ${k.adesaoGlobal.toFixed(0)} %.`,
+    { cor: COR.muted, tam: 9.3 },
+  );
 
-  // Tabela de docentes
-  const colunas: { rot: string; x: number; larg: number; dir?: boolean }[] = [
-    { rot: "Docente / disciplina", x: M, larg: 190 },
-    { rot: "Turma", x: M + 195, larg: 50 },
-    { rot: "Votos", x: M + 245, larg: 35, dir: true },
-    { rot: "IDD", x: M + 285, larg: 35, dir: true },
-    { rot: "Classificação", x: M + 330, larg: LARG - 2 * M - 330 },
-  ];
-  const cabecalhoTabela = () => {
-    for (const c of colunas) {
-      const w = negrito.widthOfTextAtSize(c.rot, 8);
-      pagina.drawText(c.rot, { x: c.dir ? c.x + c.larg - w : c.x, y, size: 8, font: negrito, color: COR.muted });
-    }
-    y -= 6;
-    pagina.drawLine({ start: { x: M, y }, end: { x: LARG - M, y }, thickness: 0.5, color: COR.linha });
-    y -= 12;
-  };
-  const linhaTabela = (l: LinhaDocente) => {
-    garantir(28);
-    const classe = l.visivel && l.classe ? CLASSE_LABEL[l.classe] : `Amostra insuficiente (< ${K_MIN} votos)`;
-    const valores = [
-      cortar(l.docente, colunas[0].larg, 9, negrito),
+  const linhasDocentes = (ls: LinhaDocente[]) =>
+    ls.map((l) => [
+      `${l.docente}\n${l.disciplina}`,
       l.turma,
       String(l.votos),
-      l.idd === null ? "-" : l.idd.toFixed(2).replace(".", ","),
-      cortar(classe, colunas[4].larg, 9, fonte),
-    ];
-    colunas.forEach((c, i) => {
-      const f = i === 0 ? negrito : fonte;
-      const w = f.widthOfTextAtSize(seguro(valores[i]), 9);
-      pagina.drawText(seguro(valores[i]), { x: c.dir ? c.x + c.larg - w : c.x, y, size: 9, font: f, color: i === 4 && l.classe === "ALERTA" ? rgb(0.725, 0.11, 0.11) : COR.ink });
-    });
-    y -= 11;
-    pagina.drawText(cortar(l.disciplina, colunas[0].larg, 8, fonte), { x: M, y, size: 8, font: fonte, color: COR.muted });
-    y -= 12;
-  };
+      idd(l.idd),
+      l.visivel && l.classe ? CLASSE_LABEL[l.classe] : `Amostra insuficiente (< ${K_MIN} votos)`,
+    ]);
+  const colunas: Coluna[] = [
+    { titulo: "Docente / disciplina", peso: 5 },
+    { titulo: "Turma", peso: 1.4 },
+    { titulo: "Votos", peso: 1, alinhar: "dir" },
+    { titulo: "IDD", peso: 1, alinhar: "dir" },
+    { titulo: "Classificação", peso: 3 },
+  ];
 
   const destaque = r.ranking.filter((l) => l.classe === "DESTAQUE");
-  titulo("Docentes em destaque (IDD >= 4,20)");
-  if (destaque.length === 0) {
-    texto("Nenhum docente com IDD >= 4,20 e pelo menos 5 votos neste filtro.", M, 9, fonte, COR.muted);
-    y -= 20;
-  } else {
-    cabecalhoTabela();
-    destaque.forEach(linhaTabela);
-    y -= 10;
-  }
+  sec("Docentes em destaque (IDD ≥ 4,20)");
+  if (!destaque.length) d.paragrafo("Nenhum docente com IDD ≥ 4,20 e pelo menos 5 votos neste filtro.", { cor: COR.muted });
+  else d.tabela(colunas, linhasDocentes(destaque));
 
   const alertasPed = r.ranking.filter((l) => l.classe === "ALERTA");
-  titulo("Alertas pedagógicos (IDD < 3,00)");
-  if (alertasPed.length === 0) {
-    texto("Sem alertas pedagógicos neste filtro.", M, 9, fonte, COR.muted);
-    y -= 20;
-  } else {
-    cabecalhoTabela();
-    alertasPed.forEach(linhaTabela);
-    y -= 10;
-  }
+  sec("Alertas pedagógicos (IDD < 3,00)");
+  if (!alertasPed.length) d.paragrafo("Sem alertas pedagógicos neste filtro.", { cor: COR.muted });
+  else d.tabela(colunas, linhasDocentes(alertasPed));
 
-  titulo("Ocorrências críticas abertas");
-  if (r.alertasCriticos.length === 0) {
-    texto("Sem ocorrências críticas abertas neste filtro.", M, 9, fonte, COR.muted);
-    y -= 20;
-  } else {
-    for (const a of r.alertasCriticos) {
-      garantir(16);
-      texto(`${a.turma}  ${cortar(a.titulo, LARG - 2 * M - 60, 9, fonte)}`, M, 9);
-      y -= 14;
-    }
-    y -= 6;
-  }
+  sec("Ocorrências críticas abertas");
+  if (!r.alertasCriticos.length) d.paragrafo("Sem ocorrências críticas abertas neste filtro.", { cor: COR.muted });
+  else
+    d.tabela(
+      [{ titulo: "Turma", peso: 1.4 }, { titulo: "Ocorrência", peso: 6 }],
+      r.alertasCriticos.map((a) => [a.turma, a.titulo]),
+    );
 
-  titulo("Todos os docentes avaliados");
-  if (r.ranking.length === 0) {
-    texto("Ainda não há votos neste ciclo e filtro.", M, 9, fonte, COR.muted);
-    y -= 20;
-  } else {
-    cabecalhoTabela();
-    r.ranking.forEach(linhaTabela);
-  }
+  sec("Todos os docentes avaliados");
+  if (!r.ranking.length) d.paragrafo("Ainda não há votos neste ciclo e filtro.", { cor: COR.muted });
+  else d.tabela(colunas, linhasDocentes(r.ranking));
 
-  garantir(50);
-  y -= 14;
-  const nota =
-    "Nota: por proteção do anonimato dos estudantes, médias e classificações só são apresentadas quando existem pelo menos 5 votos válidos. Os votos são anónimos e não é possível identificar quem votou.";
-  const palavras = seguro(nota).split(" ");
-  let linha = "";
-  for (const p of palavras) {
-    const teste = linha ? `${linha} ${p}` : p;
-    if (fonte.widthOfTextAtSize(teste, 8) > LARG - 2 * M) {
-      garantir(12);
-      texto(linha, M, 8, fonte, COR.muted);
-      y -= 11;
-      linha = p;
-    } else linha = teste;
-  }
-  if (linha) texto(linha, M, 8, fonte, COR.muted);
-
-  // Rodapé com numeração
-  const paginas = doc.getPages();
-  paginas.forEach((p, i) => {
-    p.drawText(`PGAE · UGS · Página ${i + 1} de ${paginas.length}`, { x: M, y: 22, size: 8, font: fonte, color: COR.muted });
-  });
-
-  return doc.save();
+  sec("Notas e limitações");
+  d.lista(
+    [
+      `Por proteção do anonimato dos estudantes, médias e classificações só são apresentadas quando existem pelo menos ${K_MIN} votos válidos.`,
+      "Os votos são anónimos: não é possível identificar quem votou nem relacionar um voto com um estudante.",
+      "O IDD é o índice de desempenho docente, calculado a partir das dimensões avaliadas pelos estudantes (didática, avaliação, pontualidade e comunicação).",
+      "O número de estudantes é aproximado, com base nas estimativas dos delegados.",
+    ],
+    { tam: 9.3 },
+  );
+  return d.fechar();
 }
